@@ -1,0 +1,266 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { inArray } from 'drizzle-orm';
+import { handleApiRequest } from '../server/app';
+import { getDb, resetTestDb, schema } from '../server/db';
+import { seedDatabase } from '../server/db/seed-runner';
+import { clearRateLimits } from '../server/utils/rateLimit';
+
+let server: http.Server;
+let baseUrl: string;
+const createdUserIds: string[] = [];
+
+async function api(
+  path: string,
+  options: { method?: string; body?: unknown; cookie?: string } = {},
+) {
+  const res = await fetch(`${baseUrl}${path}`, {
+    method: options.method || 'GET',
+    headers: {
+      ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.cookie ? { Cookie: options.cookie } : {}),
+    },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+
+  const setCookie = res.headers.get('set-cookie') || '';
+  const cookie = setCookie.split(';')[0] || '';
+  const contentType = res.headers.get('content-type') || '';
+  const data = contentType.includes('application/json') ? await res.json() : await res.text();
+  return { status: res.status, data, cookie };
+}
+
+beforeAll(async () => {
+  process.env.NODE_ENV = 'test';
+  process.env.USE_PGLITE = 'true';
+  clearRateLimits();
+  await resetTestDb();
+  const db = await getDb();
+  await seedDatabase(db);
+
+  server = http.createServer((req, res) => {
+    void handleApiRequest(req, res);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address() as AddressInfo;
+  baseUrl = `http://127.0.0.1:${addr.port}`;
+});
+
+afterAll(async () => {
+  // Explicit cleanup of created smoke-test records (works cleanly for both PGlite and external DB)
+  try {
+    if (createdUserIds.length > 0) {
+      const db = await getDb();
+      await db.delete(schema.users).where(inArray(schema.users.id, createdUserIds));
+    }
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await resetTestDb();
+  }
+});
+
+describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup)', () => {
+  it('проверяет health/БД, CRUD мероприятия, отклик, смену статуса, контакты, часы и очистку', async () => {
+    // 1. Health & DB check
+    const health = await api('/api/health');
+    expect(health.status).toBe(200);
+    expect(health.data.status).toBe('ok');
+
+    const stats = await api('/api/public/stats');
+    expect(stats.status).toBe(200);
+    expect(stats.data.eventsCount).toBeGreaterThan(0);
+
+    // 2. Register temporary smoke organization & volunteer
+    const suffix = Date.now();
+    const orgReg = await api('/api/auth/register', {
+      method: 'POST',
+      body: {
+        email: `smoke-org-${suffix}@volungo.kg`,
+        password: 'SmokePassword123!',
+        accountType: 'organization',
+        displayName: 'Smoke Организация Бишкек',
+        city: 'Бишкек',
+        description: 'Помогаем развивать городские экологические проекты в Бишкеке.',
+        contactPhone: '+996 555 112 233',
+        focusAreas: ['ecology', 'education'],
+      },
+    });
+    expect(orgReg.status).toBe(201);
+    expect(orgReg.data.user.organization.description).toContain('экологические');
+    expect(orgReg.data.user.organization.contactPhone).toBe('+996555112233');
+    expect(orgReg.data.user.organization.focusAreas).toEqual(['ecology', 'education']);
+    createdUserIds.push(orgReg.data.user.id);
+    const orgCookie = orgReg.cookie;
+
+    // Verify smart website & social link normalization (bare domain & @handle)
+    const orgProfilePatch = await api('/api/organization/profile', {
+      method: 'PATCH',
+      cookie: orgCookie,
+      body: {
+        website: 'smoke-org.kg',
+        socialLinks: { telegram: '@smoke_org_kg', instagram: '@smoke_insta' },
+      },
+    });
+    expect(orgProfilePatch.status).toBe(200);
+    expect(orgProfilePatch.data.organization.website).toBe('https://smoke-org.kg');
+    expect(orgProfilePatch.data.organization.socialLinks.telegram).toBe('https://t.me/smoke_org_kg');
+    expect(orgProfilePatch.data.organization.socialLinks.instagram).toBe('https://instagram.com/smoke_insta');
+
+    const volReg = await api('/api/auth/register', {
+      method: 'POST',
+      body: {
+        email: `smoke-vol-${suffix}@volungo.kg`,
+        password: 'SmokePassword123!',
+        accountType: 'volunteer',
+        displayName: 'Smoke Волонтёр',
+        city: 'Бишкек',
+        volunteerDirections: ['ecology', 'animals'],
+      },
+    });
+    expect(volReg.status).toBe(201);
+    expect(volReg.data.user.volunteerProfile.volunteerDirections).toEqual(['ecology', 'animals']);
+    createdUserIds.push(volReg.data.user.id);
+    const volCookie = volReg.cookie;
+
+    const startAt = new Date(Date.now() + 86400000 * 3).toISOString();
+    const endAt = new Date(Date.now() + 86400000 * 3 + 3 * 3600 * 1000).toISOString();
+    const tinyJpgDataUrl =
+      'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+
+    // 3. CREATE Event #1 (for Delete verification)
+    const tempEv = await api('/api/events', {
+      method: 'POST',
+      cookie: orgCookie,
+      body: {
+        title: 'Временное событие для проверки CRUD',
+        description: 'Проверка полного цикла создания, чтения, редактирования и удаления события.',
+        category: 'ecology',
+        format: 'offline',
+        city: 'Бишкек',
+        location: 'Парк Дубовый',
+        meetingPoint: 'Центральный вход',
+        startAt,
+        endAt,
+        durationHours: 3,
+        capacity: 10,
+        coordinatorName: 'Куратор Smoke',
+        coordinatorPhone: '+996 555 909 808',
+        imageUrl: tinyJpgDataUrl,
+        status: 'draft',
+      },
+    });
+    expect(tempEv.status).toBe(201);
+    const tempId = tempEv.data.event.id;
+    const tempSlug = tempEv.data.event.slug;
+    expect(tempEv.data.event.imageUrl).toBe(tinyJpgDataUrl);
+
+    // 4. READ & UPDATE Event #1
+    const readEv = await api(`/api/events/${tempSlug}`, { cookie: orgCookie });
+    expect(readEv.status).toBe(200);
+    expect(readEv.data.event.title).toBe('Временное событие для проверки CRUD');
+
+    const updEv = await api(`/api/events/${tempId}`, {
+      method: 'PATCH',
+      cookie: orgCookie,
+      body: { title: 'Обновлённое событие CRUD', status: 'published' },
+    });
+    expect(updEv.status).toBe(200);
+    expect(updEv.data.event.title).toBe('Обновлённое событие CRUD');
+    expect(updEv.data.event.coordinatorPhone).toBe('+996555909808');
+
+    // 5. DELETE Event #1 & verify 404
+    const delForbidden = await api(`/api/events/${tempId}`, {
+      method: 'DELETE',
+      cookie: volCookie,
+    });
+    expect(delForbidden.status).toBe(403);
+
+    const delOk = await api(`/api/events/${tempId}`, {
+      method: 'DELETE',
+      cookie: orgCookie,
+    });
+    expect(delOk.status).toBe(200);
+
+    const readDeleted = await api(`/api/events/${tempSlug}`, { cookie: orgCookie });
+    expect(readDeleted.status).toBe(404);
+
+    // 6. CREATE Event #2 -> Contacts -> Apply -> Accept -> Attendance -> Confirm Hours -> Verify VG-code
+    const liveEv = await api('/api/events', {
+      method: 'POST',
+      cookie: orgCookie,
+      body: {
+        title: 'Помощь приюту — smoke-проверка',
+        description: 'Выгул собак и уборка вольеров совместно с волонтёрами города Бишкек.',
+        category: 'animals',
+        format: 'offline',
+        city: 'Бишкек',
+        location: 'с. Новопокровка',
+        meetingPoint: 'Остановка у ЦУМа',
+        startAt,
+        endAt,
+        durationHours: 3,
+        capacity: 5,
+        coordinatorName: 'Алина',
+        coordinatorPhone: '0700 444 555',
+        coordinatorEmail: 'alina-smoke@volungo.kg',
+        imageUrl: '/images/events/animals.jpg',
+        status: 'published',
+      },
+    });
+    expect(liveEv.status).toBe(201);
+    const liveEventId = liveEv.data.event.id;
+
+    // Contacts: guest -> 401, authenticated volunteer -> 200 with phone & email
+    expect((await api(`/api/events/${liveEventId}/contacts`)).status).toBe(401);
+    const contacts = await api(`/api/events/${liveEventId}/contacts`, { cookie: volCookie });
+    expect(contacts.status).toBe(200);
+    expect(contacts.data.contacts.allowed).toBe(true);
+    expect(contacts.data.contacts.coordinatorPhone).toBe('+996700444555');
+
+    // Apply -> Approve -> Mark present -> Confirm hours -> Verify code
+    const apply = await api(`/api/events/${liveEventId}/apply`, {
+      method: 'POST',
+      cookie: volCookie,
+      body: { message: 'Готов помочь!', contactPhone: '0555 102 030', parentalConsentAccepted: true },
+    });
+    expect(apply.status).toBe(201);
+    const appId = apply.data.application.id;
+
+    const accept = await api(`/api/organization/applications/${appId}/review`, {
+      method: 'POST',
+      cookie: orgCookie,
+      body: { status: 'accepted' },
+    });
+    expect(accept.status).toBe(200);
+
+    const attend = await api(`/api/organization/applications/${appId}/attendance`, {
+      method: 'POST',
+      cookie: orgCookie,
+      body: { attendanceStatus: 'present' },
+    });
+    expect(attend.status).toBe(200);
+
+    const confirm = await api('/api/organization/hours/confirm', {
+      method: 'POST',
+      cookie: orgCookie,
+      body: { applicationId: appId, hours: 3, status: 'confirmed', note: 'Спасибо!' },
+    });
+    expect(confirm.status).toBe(200);
+    const code = confirm.data.record.certificateCode;
+    expect(code).toMatch(/^VG-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+
+    // Event with confirmed hours cannot be hard-deleted (data integrity protection -> 409)
+    const delProtected = await api(`/api/events/${liveEventId}`, {
+      method: 'DELETE',
+      cookie: orgCookie,
+    });
+    expect(delProtected.status).toBe(409);
+
+    // Public verification succeeds
+    const verified = await api(`/api/certificates/verify/${code}`);
+    expect(verified.status).toBe(200);
+    expect(verified.data.certificate.valid).toBe(true);
+    expect(verified.data.certificate.hours).toBe(3);
+  });
+});

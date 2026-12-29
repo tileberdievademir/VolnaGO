@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 380" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="680" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="680" height="380" fill="url(#g)"/>
+  <circle cx="580" cy="70" r="110" fill="#16A34A" fill-opacity="0.08"/>
+  <circle cx="110" cy="320" r="130" fill="#16A34A" fill-opacity="0.07"/>
+  <rect x="210" y="75" width="260" height="210" rx="32" fill="#FFFFFF" fill-opacity="0.88" stroke="#16A34A" stroke-opacity="0.18" stroke-width="2"/>
+  <path d="M310 155a28 28 0 1 1 56 0 28 28 0 0 1-56 0z M276 250c0-30 28-50 62-50s62 20 62 50 M385 165a20 20 0 1 1 40 0 20 20 0 0 1-40 0z M395 245c20 0 42 12 42 32" stroke="#16A34A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="#16A34A" fill-opacity="0.12"/>
+  <rect x="24" y="24" width="124" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.94"/>
+  <circle cx="42" cy="40" r="5" fill="#16A34A"/>
+  <text x="54" y="45" font-family="Inter,Segoe UI,sans-serif" font-size="13" font-weight="600" fill="#166534">VolunGo</text>
+  <text x="340" y="336" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif" font-size="19" font-weight="600" fill="#166534">Помощь детям</text>
+</svg>

@@ -1,0 +1,437 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  Award,
+  Building2,
+  CalendarCheck,
+  CheckCircle2,
+  Clock,
+  Compass,
+  HeartHandshake,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { apiRequest } from '@/lib/api';
+import type {
+  EventCardDTO,
+  OrganizationSummaryDTO,
+  PaginatedResponse,
+  PlatformStatsDTO,
+} from '@shared/types';
+import { DEFAULT_CATEGORIES } from '@shared/constants';
+import {
+  Button,
+  Card,
+  ErrorState,
+  EventCardSkeleton,
+  OrgCardSkeleton,
+} from '@/components/ui';
+import { EventCard } from '@/components/EventCard';
+import { OrganizationCard } from '@/components/OrganizationCard';
+
+type HomeSectionTab = 'events' | 'organizations' | 'how' | 'about';
+
+const HOME_TABS: { key: HomeSectionTab; label: string; icon: typeof CalendarCheck }[] = [
+  { key: 'events', label: 'Мероприятия', icon: CalendarCheck },
+  { key: 'organizations', label: 'Организации', icon: Building2 },
+  { key: 'how', label: 'Как это работает', icon: Compass },
+  { key: 'about', label: 'О платформе', icon: Sparkles },
+];
+
+const HOW_IT_WORKS = [
+  {
+    step: '01',
+    icon: UserPlus,
+    title: 'Зарегистрируйся',
+    desc: 'Создай профиль волонтёра за минуту, укажи город, навыки и интересные направления.',
+  },
+  {
+    step: '02',
+    icon: Search,
+    title: 'Найди мероприятие',
+    desc: 'Выбери событие в Бишкеке, других городах или онлайн по дате, категории и формату.',
+  },
+  {
+    step: '03',
+    icon: CalendarCheck,
+    title: 'Откликнись',
+    desc: 'Отправь заявку организатору и отслеживай её статус в личном кабинете.',
+  },
+  {
+    step: '04',
+    icon: HeartHandshake,
+    title: 'Участвуй',
+    desc: 'Помоги сообществу вместе с командой и координаторами на месте или онлайн.',
+  },
+  {
+    step: '05',
+    icon: Award,
+    title: 'Подтверди часы',
+    desc: 'Организация отметит явку, подтвердит часы и выдаст электронное подтверждение VG-...',
+  },
+];
+
+const BENEFITS = [
+  {
+    icon: ShieldCheck,
+    title: 'Честный учёт часов',
+    desc: 'Волонтёрские часы подтверждаются организатором после отметки явки и защищены кодом проверки подлинности.',
+  },
+  {
+    icon: Building2,
+    title: 'Прозрачные организации',
+    desc: 'Каждая организация проходит ручную проверку администраторами, а статус отображается на карточке.',
+  },
+  {
+    icon: Users,
+    title: 'Защита контактов и приватности',
+    desc: 'Контакты координаторов скрыты от спама, а для несовершеннолетних действуют усиленные настройки безопасности.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Удобство с любого экрана',
+    desc: 'Быстрый поиск, добавление в календарь, чек-лист подготовки и лист ожидания работают на смартфоне и ПК.',
+  },
+];
+
+export function HomePage() {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<HomeSectionTab>('events');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [stats, setStats] = useState<PlatformStatsDTO | null>(null);
+  const [events, setEvents] = useState<EventCardDTO[]>([]);
+  const [organizations, setOrganizations] = useState<OrganizationSummaryDTO[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [statsRes, eventsRes, orgsRes] = await Promise.all([
+        apiRequest<PlatformStatsDTO>('/api/public/stats'),
+        apiRequest<PaginatedResponse<EventCardDTO>>('/api/events?status=published&pageSize=6'),
+        apiRequest<{ organizations: OrganizationSummaryDTO[] }>('/api/organizations'),
+      ]);
+      setStats(statsRes);
+      setEvents(eventsRes.items);
+      setOrganizations(orgsRes.organizations.slice(0, 6));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ошибка загрузки данных');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadData();
+  }, []);
+
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    navigate(q ? `/events?search=${encodeURIComponent(q)}` : '/events');
+  };
+
+  return (
+    <div>
+      {/* Compact Hero Section with blurred real Bishkek photography */}
+      <section className="relative overflow-hidden border-b border-surface-border">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <img
+            src="/images/bg/hero-bishkek.jpg"
+            alt=""
+            className="h-full w-full scale-105 object-cover opacity-35 blur-md saturate-125 dark:opacity-30"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#eef2ff]/78 via-[#f8fafc]/75 to-[#f3f5fb]/92 dark:from-[#090d18]/84 dark:via-[#0f172a]/80 dark:to-[#090d18]/94" />
+        </div>
+
+        <div className="container-page py-12 sm:py-16 lg:py-20">
+          <div className="mx-auto max-w-3xl text-center">
+            <div className="glass-surface mb-4 inline-flex items-center gap-2 rounded-full border border-brand-200/80 px-4 py-1.5 text-sm font-semibold text-brand-700 shadow-xs dark:border-brand-400/30 dark:text-brand-200">
+              <span className="h-2 w-2 rounded-full bg-accent-500" />
+              Волонтёрская платформа Бишкека и Кыргызстана
+            </div>
+
+            <h1 className="text-3xl font-extrabold leading-tight text-ink sm:text-5xl lg:text-[52px]">
+              Твоя помощь{' '}
+              <span className="bg-gradient-to-r from-brand-600 via-indigo-500 to-accent-500 bg-clip-text text-transparent dark:from-brand-300 dark:via-indigo-300 dark:to-accent-400">
+                меняет мир
+              </span>
+            </h1>
+
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+              VolunGo объединяет волонтёров, НКО, благотворительные фонды и общественные инициативы.
+              Находите мероприятия, откликайтесь онлайн и получайте официальное подтверждение часов.
+            </p>
+
+            <form
+              onSubmit={handleHeroSearch}
+              className="mx-auto mt-7 flex max-w-xl flex-col gap-2.5 sm:flex-row"
+            >
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Поиск мероприятий: экология, дети, приют..."
+                  className="glass-surface h-12 w-full rounded-xl border border-surface-border pl-11 pr-4 text-base text-ink shadow-soft placeholder:text-ink-muted focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+                />
+              </div>
+              <Button type="submit" size="lg" className="shrink-0">
+                Найти
+              </Button>
+            </form>
+
+            <div className="mt-5 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+              <Link to="/events">
+                <Button size="lg" className="w-full sm:w-auto">
+                  Найти мероприятие
+                  <ArrowRight className="h-5 w-5" />
+                </Button>
+              </Link>
+              <Link to="/register?type=organization">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                  Стать партнёром
+                </Button>
+              </Link>
+            </div>
+          </div>
+
+          {/* Live Stats Strip */}
+          {stats && (
+            <div className="mx-auto mt-10 max-w-4xl">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                {[
+                  { label: 'Волонтёров', value: stats.volunteersCount, icon: Users },
+                  { label: 'Организаций', value: stats.organizationsCount, icon: Building2 },
+                  { label: 'Мероприятий', value: stats.eventsCount, icon: CalendarCheck },
+                  { label: 'Подтверждённых часов', value: stats.confirmedHours, icon: Clock },
+                ].map((item) => (
+                  <Card
+                    key={item.label}
+                    className="p-4 text-center transition-transform duration-200 hover:-translate-y-0.5"
+                  >
+                    <item.icon className="mx-auto mb-1.5 h-5 w-5 text-brand-600 dark:text-brand-400" />
+                    <div className="font-display text-2xl font-extrabold text-ink sm:text-3xl">
+                      {item.value}
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-ink-muted sm:text-sm">
+                      {item.label}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Dedicated Tabbed Workspace — each section lives in its own focused space */}
+      <section className="py-10 sm:py-14">
+        <div className="container-page">
+          {/* Tactile Tab Bar */}
+          <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div
+              role="tablist"
+              aria-label="Разделы главной страницы"
+              className="glass-surface inline-flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-surface-border p-1.5 shadow-soft"
+            >
+              {HOME_TABS.map((tab) => {
+                const isActive = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`btn-tactile flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                      isActive
+                        ? 'bg-gradient-to-r from-brand-600 to-brand-500 text-white shadow-btn-brand'
+                        : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                    }`}
+                  >
+                    <tab.icon className="h-4 w-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeTab === 'events' && (
+              <Link to="/events">
+                <Button variant="outline" size="sm">
+                  Открыть весь каталог
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            )}
+            {activeTab === 'organizations' && (
+              <Link to="/organizations">
+                <Button variant="outline" size="sm">
+                  Все организации
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            )}
+            {activeTab === 'how' && (
+              <Link to="/verify">
+                <Button variant="outline" size="sm">
+                  Проверка кода VG-...
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            )}
+          </div>
+
+          {/* TAB 1: EVENTS + CATEGORIES */}
+          {activeTab === 'events' && (
+            <div key="tab-events" className="animate-tab-in space-y-6">
+              <div className="flex flex-wrap items-center gap-2">
+                {DEFAULT_CATEGORIES.map((cat) => (
+                  <Link
+                    key={cat.slug}
+                    to={`/events?category=${cat.slug}`}
+                    className="btn-tactile glass-surface inline-flex min-h-[38px] items-center rounded-full border border-surface-border px-3.5 py-1 text-sm font-medium text-ink-secondary shadow-xs hover:border-brand-400/70 hover:bg-brand-50/90 hover:text-brand-700 dark:hover:bg-brand-500/20 dark:hover:text-brand-200"
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
+
+              {loading ? (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <EventCardSkeleton key={n} />
+                  ))}
+                </div>
+              ) : error ? (
+                <ErrorState message={error} onRetry={loadData} />
+              ) : (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {events.map((ev) => (
+                    <EventCard key={ev.id} event={ev} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: ORGANIZATIONS */}
+          {activeTab === 'organizations' && (
+            <div key="tab-organizations" className="animate-tab-in">
+              {loading ? (
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <OrgCardSkeleton key={n} />
+                  ))}
+                </div>
+              ) : error ? (
+                <ErrorState message={error} onRetry={loadData} />
+              ) : (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {organizations.map((org) => (
+                    <OrganizationCard key={org.id} org={org} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: HOW IT WORKS */}
+          {activeTab === 'how' && (
+            <div key="tab-how" className="animate-tab-in space-y-6">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+                {HOW_IT_WORKS.map((item) => (
+                  <Card
+                    key={item.step}
+                    className="flex flex-col p-5 transition-transform duration-200 hover:-translate-y-0.5"
+                  >
+                    <div className="mb-4 flex items-center justify-between">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100/80 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
+                        <item.icon className="h-5 w-5" />
+                      </div>
+                      <span className="font-display text-sm font-extrabold text-brand-500/80 dark:text-brand-300/80">
+                        {item.step}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-ink">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">{item.desc}</p>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: ABOUT & CTA */}
+          {activeTab === 'about' && (
+            <div key="tab-about" className="animate-tab-in space-y-8">
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {BENEFITS.map((b) => (
+                  <Card
+                    key={b.title}
+                    className="p-6 transition-transform duration-200 hover:-translate-y-0.5"
+                  >
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100/80 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
+                      <b.icon className="h-6 w-6" />
+                    </div>
+                    <h3 className="text-base font-bold text-ink">{b.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">{b.desc}</p>
+                  </Card>
+                ))}
+              </div>
+
+              <div className="relative overflow-hidden rounded-3xl border border-brand-400/30 px-6 py-10 text-center text-white shadow-card-hover sm:px-12">
+                <img
+                  src="/images/bg/ambient-lake.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover blur-md"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-800/90 via-indigo-900/85 to-slate-900/90"
+                />
+                <div className="relative z-10">
+                  <CheckCircle2 className="mx-auto mb-3 h-9 w-9 text-accent-400" />
+                  <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
+                    Присоединяйтесь к сообществу VolunGo
+                  </h2>
+                  <p className="mx-auto mt-2.5 max-w-2xl text-base text-indigo-100">
+                    Начните помогать уже на этих выходных или опубликуйте мероприятия своей
+                    организации и найдите мотивированных волонтёров.
+                  </p>
+                  <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+                    <Link to="/register">
+                      <Button
+                        size="lg"
+                        className="w-full bg-white text-brand-800 shadow-lg hover:bg-indigo-50 sm:w-auto"
+                      >
+                        Создать аккаунт волонтёра
+                      </Button>
+                    </Link>
+                    <Link to="/register?type=organization">
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        className="w-full border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:w-auto"
+                      >
+                        Зарегистрировать организацию
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

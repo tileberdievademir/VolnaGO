@@ -1,0 +1,189 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --surface-page: #f3f5fb;
+    --surface-card: rgba(255, 255, 255, 0.92);
+    --surface-muted: rgba(238, 242, 250, 0.85);
+    --surface-subtle: rgba(226, 232, 246, 0.78);
+    --surface-border: rgba(148, 163, 184, 0.28);
+    --ink-primary: #0f172a;
+    --ink-secondary: #334155;
+    --ink-muted: #64748b;
+  }
+
+  .dark {
+    --surface-page: #090d18;
+    --surface-card: rgba(17, 24, 39, 0.88);
+    --surface-muted: rgba(30, 41, 59, 0.78);
+    --surface-subtle: rgba(51, 65, 85, 0.65);
+    --surface-border: rgba(148, 163, 184, 0.2);
+    --ink-primary: #f1f5f9;
+    --ink-secondary: #cbd5e1;
+    --ink-muted: #94a3b8;
+  }
+
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: var(--surface-page);
+    color: var(--ink-primary);
+    @apply font-sans text-base leading-relaxed overflow-x-hidden transition-colors duration-300;
+  }
+
+  h1, h2, h3, h4 {
+    color: var(--ink-primary);
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Tactile button sheen & ripple animations */
+  .btn-tactile {
+    position: relative;
+    overflow: hidden;
+    transform: translateZ(0);
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .btn-tactile:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+  }
+
+  .btn-tactile:active:not(:disabled) {
+    transform: translateY(0.5px) scale(0.965);
+  }
+
+  .btn-sheen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.24) 48%,
+      transparent 75%
+    );
+    transform: translateX(-120%);
+    transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .btn-sheen:hover:not(:disabled)::before {
+    transform: translateX(120%);
+  }
+
+  .vg-ripple {
+    position: absolute;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 72%);
+    transform: translate(-50%, -50%) scale(0);
+    animation: vgRippleAnim 540ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .vg-ripple-dark {
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.32) 0%, rgba(99, 102, 241, 0) 72%);
+  }
+
+  .glass-surface {
+    background-color: var(--surface-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .animate-modal-in {
+    animation: vgModalIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .animate-tab-in {
+    animation: vgTabIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes vgRippleAnim {
+  to {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes vgModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes vgTabIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-tactile,
+  .btn-sheen::before,
+  .vg-ripple,
+  .animate-modal-in,
+  .animate-tab-in {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Official printable volunteer confirmation styles */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  header,
+  footer {
+    display: none !important;
+  }
+
+  .print-certificate-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    border-width: 2px !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    break-inside: avoid;
+  }
+}
