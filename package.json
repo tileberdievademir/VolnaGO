@@ -6,10 +6,11 @@
   "description": "VolunGo — цифровая платформа волонтёрства в Бишкеке и Кыргызстане",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build:api": "node scripts/build-api.mjs",
+    "build": "npm run build:api && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src server api tests",
+    "lint": "eslint src server tests",
     "test": "vitest run",
     "test:smoke": "vitest run tests/api.smoke.test.ts",
     "test:ui": "node scripts/ui-audit.mjs",
@@ -28,6 +29,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.0",
+    "ws": "^8.23.4",
     "zod": "^3.24.1"
   },
   "devDependencies": {
@@ -36,9 +38,11 @@
     "@types/node": "^22.10.5",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "drizzle-kit": "^0.30.1",
+    "esbuild": "^0.28.2",
     "eslint": "^9.17.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "globals": "^15.14.0",

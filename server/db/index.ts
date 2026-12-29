@@ -1,8 +1,10 @@
 import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle as drizzleNeon } from 'drizzle-orm/neon-serverless';
 import type { NeonDatabase } from 'drizzle-orm/neon-serverless';
+import ws from 'ws';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as schema from './schema';
 
 export type VolungoDb = NeonDatabase<typeof schema>;
@@ -11,8 +13,20 @@ let cachedDb: VolungoDb | null = null;
 let cachedPglite: { exec: (sql: string) => Promise<unknown>; close?: () => Promise<void> } | null = null;
 let initPromise: Promise<VolungoDb> | null = null;
 
+function resolveMigrationsDir(): string {
+  const candidates = [
+    path.resolve(process.cwd(), 'drizzle'),
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../drizzle'),
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../drizzle'),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(dir)) return dir;
+  }
+  throw new Error('Каталог SQL-миграций drizzle/ не найден');
+}
+
 export function readMigrationFiles(): Array<{ name: string; sql: string }> {
-  const dir = path.resolve(process.cwd(), 'drizzle');
+  const dir = resolveMigrationsDir();
   const files = fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.sql'))
@@ -23,24 +37,52 @@ export function readMigrationFiles(): Array<{ name: string; sql: string }> {
   }));
 }
 
+export function resolveNeonConnectionString(): string {
+  return (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.NEON_DATABASE_URL ||
+    ''
+  ).trim();
+}
+
 export async function getDb(): Promise<VolungoDb> {
   if (cachedDb) return cachedDb;
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    const databaseUrl = process.env.DATABASE_URL?.trim();
+    const databaseUrl = resolveNeonConnectionString();
     const forcePglite = process.env.USE_PGLITE === 'true' || process.env.NODE_ENV === 'test';
 
     if (databaseUrl && !forcePglite) {
+      // Configure WebSocket constructor for Node.js serverless environments (Vercel Functions)
+      neonConfig.webSocketConstructor = ws;
       neonConfig.fetchConnectionCache = true;
       const pool = new Pool({ connectionString: databaseUrl });
-      cachedDb = drizzleNeon(pool, { schema });
+      const db = drizzleNeon(pool, { schema });
+
+      // On a brand-new empty Neon database, auto-apply idempotent SQL migrations and starter seed once
+      const check = await pool.query<{ tbl: string | null }>(
+        `SELECT to_regclass('public.events') AS tbl`,
+      );
+      if (!check.rows[0]?.tbl) {
+        console.log('[VolunGo DB] Обнаружена пустая БД Neon — применяю миграции и стартовые данные...');
+        for (const mig of readMigrationFiles()) {
+          await pool.query(mig.sql);
+        }
+        if (process.env.DISABLE_AUTO_SEED !== 'true') {
+          const { seedDatabase } = await import('./seed-runner');
+          await seedDatabase(db);
+        }
+      }
+
+      cachedDb = db;
       return cachedDb;
     }
 
     if (process.env.NODE_ENV === 'production' && !forcePglite) {
       throw new Error(
-        'DATABASE_URL не настроена. Укажите строку подключения Neon PostgreSQL в переменных окружения.',
+        'DATABASE_URL не настроена. Укажите строку подключения Neon PostgreSQL в переменных окружения Vercel.',
       );
     }
 

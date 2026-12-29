@@ -118,7 +118,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
   try {
     const method = (req.method || 'GET').toUpperCase();
     const parsedUrl = new URL(req.url || '/', 'http://localhost');
-    const pathname = parsedUrl.pathname.replace(/\/+$/, '') || '/';
+    let pathname = parsedUrl.pathname.replace(/\/+$/, '') || '/';
+    // Support Vercel rewrite `/api/(.*) -> /api/index?__path=$1`
+    if (pathname === '/api/index' && parsedUrl.searchParams.has('__path')) {
+      const rewritten = parsedUrl.searchParams.get('__path') || '';
+      pathname = `/api/${rewritten.replace(/^\/+/, '')}`.replace(/\/+$/, '');
+      parsedUrl.searchParams.delete('__path');
+    }
     const query = parsedUrl.searchParams;
     const ip = getClientIp(req.headers, req.socket?.remoteAddress);
 

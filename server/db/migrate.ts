@@ -1,10 +1,17 @@
 import 'dotenv/config';
 import path from 'node:path';
-import { Pool } from '@neondatabase/serverless';
+import { Pool, neonConfig } from '@neondatabase/serverless';
+import ws from 'ws';
 import { readMigrationFiles } from './index';
 
 async function runMigrations() {
-  const url = (process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '').trim();
+  const url = (
+    process.env.DATABASE_URL_UNPOOLED ||
+    process.env.POSTGRES_URL_NON_POOLING ||
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    ''
+  ).trim();
   const migrations = readMigrationFiles();
 
   if (!url) {
@@ -22,6 +29,7 @@ async function runMigrations() {
   }
 
   console.log('[db:migrate] Подключение к Neon PostgreSQL...');
+  neonConfig.webSocketConstructor = ws;
   const pool = new Pool({ connectionString: url });
   try {
     for (const mig of migrations) {
