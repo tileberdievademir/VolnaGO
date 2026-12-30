@@ -147,20 +147,36 @@ export function HomePage() {
             alt=""
             className="h-full w-full scale-105 object-cover opacity-35 blur-md saturate-125 dark:opacity-30"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#eef2ff]/78 via-[#f8fafc]/75 to-[#f3f5fb]/92 dark:from-[#090d18]/84 dark:via-[#0f172a]/80 dark:to-[#090d18]/94" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#f0f9ff]/78 via-[#f8fafc]/75 to-[#f4f8fb]/92 dark:from-[#07101c]/84 dark:via-[#0b192c]/80 dark:to-[#07101c]/94" />
         </div>
 
         <div className="container-page py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-3xl text-center">
-            <div className="glass-surface mb-4 inline-flex items-center gap-2 rounded-full border border-brand-200/80 px-4 py-1.5 text-sm font-semibold text-brand-700 shadow-xs dark:border-brand-400/30 dark:text-brand-200">
+            <div className="glass-surface mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 px-4 py-1.5 text-sm font-semibold text-brand-700 shadow-xs dark:border-brand-400/30 dark:text-brand-200">
               <span className="h-2 w-2 rounded-full bg-accent-500" />
               Волонтёрская платформа Бишкека и Кыргызстана
             </div>
 
-            <h1 className="text-3xl font-extrabold leading-tight text-ink sm:text-5xl lg:text-[52px]">
-              Твоя помощь{' '}
-              <span className="bg-gradient-to-r from-brand-600 via-indigo-500 to-accent-500 bg-clip-text text-transparent dark:from-brand-300 dark:via-indigo-300 dark:to-accent-400">
-                меняет мир
+            <h1 className="text-3xl font-extrabold leading-[1.14] text-ink sm:text-5xl lg:text-[56px]">
+              Твоя{' '}
+              <span className="relative inline-block">
+                <span className="font-editorial bg-gradient-to-r from-brand-700 via-cyan-600 to-accent-600 bg-clip-text text-[1.18em] font-bold italic tracking-normal text-transparent dark:from-sky-300 dark:via-cyan-300 dark:to-amber-300">
+                  помощь меняет мир
+                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 320 14"
+                  fill="none"
+                  className="pointer-events-none absolute -bottom-1.5 left-0 h-3 w-full text-accent-500/85 dark:text-amber-400/80"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M3 10.5C78 3.2 212 1.8 317 9.5"
+                    stroke="currentColor"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </span>
             </h1>
 
@@ -396,14 +412,14 @@ export function HomePage() {
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-800/90 via-indigo-900/85 to-slate-900/90"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-800/92 via-sky-900/88 to-slate-900/92"
                 />
                 <div className="relative z-10">
                   <CheckCircle2 className="mx-auto mb-3 h-9 w-9 text-accent-400" />
                   <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
                     Присоединяйтесь к сообществу VolunGo
                   </h2>
-                  <p className="mx-auto mt-2.5 max-w-2xl text-base text-indigo-100">
+                  <p className="mx-auto mt-2.5 max-w-2xl text-base text-sky-100">
                     Начните помогать уже на этих выходных или опубликуйте мероприятия своей
                     организации и найдите мотивированных волонтёров.
                   </p>
@@ -411,7 +427,7 @@ export function HomePage() {
                     <Link to="/register">
                       <Button
                         size="lg"
-                        className="w-full bg-white text-brand-800 shadow-lg hover:bg-indigo-50 sm:w-auto"
+                        className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
                       >
                         Создать аккаунт волонтёра
                       </Button>

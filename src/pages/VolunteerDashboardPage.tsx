@@ -12,6 +12,7 @@ import {
   History,
   LayoutDashboard,
   Lock,
+  Mail,
   Printer,
   Settings,
   Shield,
@@ -29,6 +30,7 @@ import type {
   EventCardDTO,
   PaginatedResponse,
   VolunteerHourDTO,
+  VolunteerInvitationDTO,
   WaitlistEntryDTO,
 } from '@shared/types';
 import {
@@ -51,6 +53,7 @@ import {
   ErrorState,
   HoursStatusBadge,
   Input,
+  InvitationStatusBadge,
   Select,
   Textarea,
   WaitlistStatusBadge,
@@ -59,6 +62,7 @@ import {
 type TabKey =
   | 'overview'
   | 'profile'
+  | 'invitations'
   | 'applications'
   | 'events'
   | 'hours'
@@ -69,6 +73,7 @@ type TabKey =
 const TABS: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
   { key: 'overview', label: 'Обзор', icon: LayoutDashboard },
   { key: 'profile', label: 'Мой профиль', icon: User },
+  { key: 'invitations', label: 'Приглашения', icon: Mail },
   { key: 'applications', label: 'Мои заявки', icon: FileText },
   { key: 'events', label: 'Мои мероприятия', icon: Calendar },
   { key: 'hours', label: 'Мои часы', icon: Clock },
@@ -88,8 +93,10 @@ export function VolunteerDashboardPage() {
 
   const [applications, setApplications] = useState<ApplicationDTO[]>([]);
   const [waitlist, setWaitlist] = useState<WaitlistEntryDTO[]>([]);
+  const [invitations, setInvitations] = useState<VolunteerInvitationDTO[]>([]);
   const [hours, setHours] = useState<VolunteerHourDTO[]>([]);
   const [recommendedEvents, setRecommendedEvents] = useState<EventCardDTO[]>([]);
+  const [respondingInviteId, setRespondingInviteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [appStatusFilter, setAppStatusFilter] = useState<'all' | ApplicationStatus>('all');
@@ -137,10 +144,13 @@ export function VolunteerDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [appsRes, hrsRes, waitRes, recRes] = await Promise.all([
+      const [appsRes, hrsRes, waitRes, invRes, recRes] = await Promise.all([
         apiRequest<{ applications: ApplicationDTO[] }>('/api/volunteer/applications'),
         apiRequest<{ hours: VolunteerHourDTO[] }>('/api/volunteer/hours'),
         apiRequest<{ waitlist: WaitlistEntryDTO[] }>('/api/volunteer/waitlist'),
+        apiRequest<{ invitations: VolunteerInvitationDTO[] }>('/api/volunteer/invitations').catch(() => ({
+          invitations: [] as VolunteerInvitationDTO[],
+        })),
         apiRequest<PaginatedResponse<EventCardDTO>>(
           '/api/events?status=published&onlyAvailable=true&pageSize=12',
         ).catch(() => ({ items: [] as EventCardDTO[], total: 0, page: 1, pageSize: 12, totalPages: 1 })),
@@ -148,6 +158,7 @@ export function VolunteerDashboardPage() {
       setApplications(appsRes.applications);
       setHours(hrsRes.hours);
       setWaitlist(waitRes.waitlist);
+      setInvitations(invRes.invitations);
       setRecommendedEvents(recRes.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось загрузить кабинет');
@@ -197,6 +208,31 @@ export function VolunteerDashboardPage() {
     () => waitlist.filter((w) => w.status === 'waiting' || w.status === 'invited'),
     [waitlist],
   );
+  const pendingInvitations = useMemo(
+    () => invitations.filter((i) => i.status === 'pending'),
+    [invitations],
+  );
+
+  const handleRespondInvitation = async (invitationId: string, accept: boolean) => {
+    setRespondingInviteId(invitationId);
+    try {
+      await apiRequest(`/api/volunteer/invitations/${invitationId}/respond`, {
+        method: 'POST',
+        body: { accept },
+      });
+      notify(
+        accept
+          ? 'Приглашение принято! Вы добавлены в одобренные участники мероприятия.'
+          : 'Приглашение отклонено',
+        accept ? 'success' : 'info',
+      );
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Не удалось обработать приглашение', 'error');
+    } finally {
+      setRespondingInviteId(null);
+    }
+  };
 
   const profileChecklist = useMemo(() => {
     const hasBio = Boolean(vp?.bio?.trim() && vp.bio.trim().length >= 10);
@@ -408,14 +444,27 @@ export function VolunteerDashboardPage() {
                 key={t.key}
                 type="button"
                 onClick={() => selectTab(t.key)}
-                className={`flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                className={`flex min-h-[44px] shrink-0 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
                   activeTab === t.key
                     ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-surface-muted text-ink-secondary hover:bg-slate-200/70 hover:text-ink lg:bg-transparent'
                 }`}
               >
-                <t.icon className="h-4 w-4 shrink-0" />
-                <span>{t.label}</span>
+                <span className="flex items-center gap-2.5">
+                  <t.icon className="h-4 w-4 shrink-0" />
+                  <span>{t.label}</span>
+                </span>
+                {t.key === 'invitations' && pendingInvitations.length > 0 && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                      activeTab === t.key
+                        ? 'bg-white text-brand-700'
+                        : 'bg-accent-500 text-white'
+                    }`}
+                  >
+                    {pendingInvitations.length}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
@@ -499,6 +548,64 @@ export function VolunteerDashboardPage() {
                             </span>
                             <span>{step.label}</span>
                           </button>
+                        ))}
+                      </div>
+                    </Card>
+                  )}
+
+                  {pendingInvitations.length > 0 && (
+                    <Card className="border-accent-400/70 bg-accent-50/70 p-5 dark:border-amber-400/35 dark:bg-amber-500/15">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <h2 className="text-base font-bold text-ink">
+                          Новые приглашения от организаций ({pendingInvitations.length})
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => selectTab('invitations')}
+                          className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                        >
+                          Все приглашения →
+                        </button>
+                      </div>
+                      <div className="space-y-2.5">
+                        {pendingInvitations.slice(0, 3).map((inv) => (
+                          <div
+                            key={inv.id}
+                            className="glass-surface flex flex-col justify-between gap-3 rounded-xl border border-surface-border p-3.5 sm:flex-row sm:items-center"
+                          >
+                            <div>
+                              <Link
+                                to={`/events/${inv.eventSlug}`}
+                                className="font-bold text-ink hover:text-brand-700 dark:hover:text-brand-300"
+                              >
+                                {inv.eventTitle}
+                              </Link>
+                              <p className="text-xs text-ink-secondary">
+                                {inv.organizationName} • {formatDate(inv.eventStartAt)} •{' '}
+                                {inv.eventCity}
+                              </p>
+                              {inv.message && (
+                                <p className="mt-1 text-xs text-ink-muted">«{inv.message}»</p>
+                              )}
+                            </div>
+                            <div className="flex shrink-0 gap-2">
+                              <Button
+                                size="sm"
+                                loading={respondingInviteId === inv.id}
+                                onClick={() => handleRespondInvitation(inv.id, true)}
+                              >
+                                Принять участие
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                loading={respondingInviteId === inv.id}
+                                onClick={() => handleRespondInvitation(inv.id, false)}
+                              >
+                                Отклонить
+                              </Button>
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </Card>
@@ -732,6 +839,92 @@ export function VolunteerDashboardPage() {
                     </div>
                   </form>
                 </Card>
+              )}
+
+              {/* 2b. INVITATIONS FROM ORGANIZATIONS */}
+              {activeTab === 'invitations' && (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-xl font-bold text-ink">
+                      Приглашения от организаций ({invitations.length})
+                    </h2>
+                    <p className="text-sm text-ink-muted">
+                      Организации могут находить открытые профили волонтёров и приглашать вас на
+                      свои мероприятия напрямую
+                    </p>
+                  </div>
+
+                  {invitations.length === 0 ? (
+                    <EmptyState
+                      title="Приглашений пока нет"
+                      description="Заполните навыки и направления в профиле и оставьте его открытым в настройках приватности, чтобы организации могли вас находить."
+                      action={
+                        <Button size="sm" variant="outline" onClick={() => selectTab('profile')}>
+                          Заполнить профиль
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <div className="space-y-3">
+                      {invitations.map((inv) => (
+                        <Card key={inv.id} className="p-5">
+                          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <InvitationStatusBadge status={inv.status} />
+                                <span className="text-xs text-ink-muted">
+                                  {formatDate(inv.createdAt)}
+                                </span>
+                              </div>
+                              <Link
+                                to={`/events/${inv.eventSlug}`}
+                                className="block text-lg font-bold text-ink hover:text-brand-700 dark:hover:text-brand-300"
+                              >
+                                {inv.eventTitle}
+                              </Link>
+                              <p className="text-sm text-ink-secondary">
+                                Организация:{' '}
+                                <Link
+                                  to={`/organizations/${inv.organizationSlug}`}
+                                  className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                                >
+                                  {inv.organizationName}
+                                </Link>{' '}
+                                • {inv.eventCity} • {formatDate(inv.eventStartAt)} (
+                                {formatHours(inv.eventDurationHours)})
+                              </p>
+                              {inv.message && (
+                                <p className="rounded-xl bg-surface-muted p-3 text-sm text-ink-secondary">
+                                  «{inv.message}»
+                                </p>
+                              )}
+                            </div>
+
+                            {inv.status === 'pending' && (
+                              <div className="flex shrink-0 flex-wrap gap-2">
+                                <Button
+                                  size="sm"
+                                  loading={respondingInviteId === inv.id}
+                                  onClick={() => handleRespondInvitation(inv.id, true)}
+                                >
+                                  Принять участие
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  loading={respondingInviteId === inv.id}
+                                  onClick={() => handleRespondInvitation(inv.id, false)}
+                                >
+                                  Отклонить
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* 3. APPLICATIONS & WAITLIST */}

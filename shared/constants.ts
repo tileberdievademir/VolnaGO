@@ -37,6 +37,9 @@ export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 export const WAITLIST_STATUSES = ['waiting', 'invited', 'accepted', 'declined', 'cancelled'] as const;
 export type WaitlistStatus = (typeof WAITLIST_STATUSES)[number];
 
+export const INVITATION_STATUSES = ['pending', 'accepted', 'declined', 'cancelled'] as const;
+export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
+
 export const HOURS_STATUSES = ['pending', 'confirmed', 'rejected'] as const;
 export type HoursStatus = (typeof HOURS_STATUSES)[number];
 
@@ -140,6 +143,13 @@ export const WAITLIST_STATUS_LABELS: Record<WaitlistStatus, string> = {
   accepted: 'Подтверждено',
   declined: 'Отклонено',
   cancelled: 'Отменено',
+};
+
+export const INVITATION_STATUS_LABELS: Record<InvitationStatus, string> = {
+  pending: 'Ожидает ответа',
+  accepted: 'Принято',
+  declined: 'Отклонено',
+  cancelled: 'Отозвано',
 };
 
 export const HOURS_STATUS_LABELS: Record<HoursStatus, string> = {

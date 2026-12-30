@@ -15,6 +15,7 @@ import {
   confirmHoursSchema,
   createApplicationSchema,
   createEventSchema,
+  createInvitationSchema,
   createReportSchema,
   createReviewSchema,
   forgotPasswordSchema,
@@ -22,6 +23,7 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
+  respondInvitationSchema,
   respondWaitlistSchema,
   reviewApplicationSchema,
   updateChecklistSchema,
@@ -69,6 +71,14 @@ import {
   listVolunteerWaitlist,
   respondToWaitlistInvitation,
 } from './services/waitlist.service';
+import {
+  cancelOrganizationInvitation,
+  listOrganizationInvitations,
+  listPublicVolunteersForOrg,
+  listVolunteerInvitations,
+  respondToVolunteerInvitation,
+  sendVolunteerInvitation,
+} from './services/invitations.service';
 import {
   confirmVolunteerHoursByOrg,
   getPublicRating,
@@ -462,6 +472,54 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       const body = confirmHoursSchema.parse(await readJsonBody(req));
       const record = await confirmVolunteerHoursByOrg(user.userId, body);
       return sendJson(res, 200, { record });
+    }
+
+    // ==================== VOLUNTEER DIRECTORY & INVITATIONS ====================
+    if (method === 'GET' && pathname === '/api/organization/volunteers') {
+      const user = await requireRole(req, ['organization']);
+      const volunteers = await listPublicVolunteersForOrg(user.userId, {
+        search: query.get('search') || undefined,
+        city: query.get('city') || undefined,
+        direction: query.get('direction') || undefined,
+        skill: query.get('skill') || undefined,
+        sort: query.get('sort') || undefined,
+      });
+      return sendJson(res, 200, { volunteers });
+    }
+
+    if (method === 'GET' && pathname === '/api/organization/invitations') {
+      const user = await requireRole(req, ['organization']);
+      const invitations = await listOrganizationInvitations(user.userId);
+      return sendJson(res, 200, { invitations });
+    }
+
+    if (method === 'POST' && pathname === '/api/organization/invitations') {
+      const user = await requireRole(req, ['organization']);
+      enforceRateLimit(`org:invite:${user.userId}`, { limit: 40, windowMs: 15 * 60 * 1000 });
+      const body = createInvitationSchema.parse(await readJsonBody(req));
+      const invitation = await sendVolunteerInvitation(user.userId, body);
+      return sendJson(res, 201, { invitation });
+    }
+
+    params = matchPath(pathname, '/api/organization/invitations/:invitationId');
+    if (params && method === 'DELETE') {
+      const user = await requireRole(req, ['organization']);
+      await cancelOrganizationInvitation(user.userId, params.invitationId);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (method === 'GET' && pathname === '/api/volunteer/invitations') {
+      const user = await requireRole(req, ['volunteer']);
+      const invitations = await listVolunteerInvitations(user.userId);
+      return sendJson(res, 200, { invitations });
+    }
+
+    params = matchPath(pathname, '/api/volunteer/invitations/:invitationId/respond');
+    if (params && method === 'POST') {
+      const user = await requireRole(req, ['volunteer']);
+      const body = respondInvitationSchema.parse(await readJsonBody(req));
+      const result = await respondToVolunteerInvitation(user.userId, params.invitationId, body.accept);
+      return sendJson(res, 200, result);
     }
 
     // ==================== REVIEWS & REPORTS ====================

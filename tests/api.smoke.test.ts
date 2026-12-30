@@ -262,5 +262,80 @@ describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup
     expect(verified.status).toBe(200);
     expect(verified.data.certificate.valid).toBe(true);
     expect(verified.data.certificate.hours).toBe(3);
+
+    // 7. Volunteer directory & direct invitation flow (org -> volunteer -> accept -> auto-accepted application)
+    const inviteEv = await api('/api/events', {
+      method: 'POST',
+      cookie: orgCookie,
+      body: {
+        title: 'Событие для проверки приглашения волонтёров',
+        description: 'Проверяем базу волонтёров и отправку персонального приглашения от организации.',
+        category: 'ecology',
+        format: 'offline',
+        city: 'Бишкек',
+        location: 'Парк Победы',
+        startAt,
+        endAt,
+        durationHours: 2,
+        capacity: 10,
+        status: 'published',
+      },
+    });
+    expect(inviteEv.status).toBe(201);
+    const inviteEventId = inviteEv.data.event.id;
+
+    const dirRes = await api('/api/organization/volunteers?city=Бишкек&direction=ecology', {
+      cookie: orgCookie,
+    });
+    expect(dirRes.status).toBe(200);
+    const foundVol = dirRes.data.volunteers.find(
+      (v: { userId: string }) => v.userId === volReg.data.user.id,
+    );
+    expect(foundVol).toBeTruthy();
+    expect(foundVol.confirmedHours).toBe(3);
+
+    const sendInv = await api('/api/organization/invitations', {
+      method: 'POST',
+      cookie: orgCookie,
+      body: {
+        volunteerUserId: volReg.data.user.id,
+        eventId: inviteEventId,
+        message: 'Будем рады видеть вас в нашей команде!',
+      },
+    });
+    expect(sendInv.status).toBe(201);
+    const invId = sendInv.data.invitation.id;
+
+    // Duplicate pending invitation is blocked with 409
+    const dupInv = await api('/api/organization/invitations', {
+      method: 'POST',
+      cookie: orgCookie,
+      body: {
+        volunteerUserId: volReg.data.user.id,
+        eventId: inviteEventId,
+        message: 'Повтор',
+      },
+    });
+    expect(dupInv.status).toBe(409);
+
+    const volInvs = await api('/api/volunteer/invitations', { cookie: volCookie });
+    expect(volInvs.status).toBe(200);
+    expect(volInvs.data.invitations.some((i: { id: string }) => i.id === invId)).toBe(true);
+
+    const acceptInv = await api(`/api/volunteer/invitations/${invId}/respond`, {
+      method: 'POST',
+      cookie: volCookie,
+      body: { accept: true },
+    });
+    expect(acceptInv.status).toBe(200);
+    expect(acceptInv.data.status).toBe('accepted');
+
+    const volAppsAfter = await api('/api/volunteer/applications', { cookie: volCookie });
+    expect(
+      volAppsAfter.data.applications.some(
+        (a: { eventId: string; status: string }) =>
+          a.eventId === inviteEventId && a.status === 'accepted',
+      ),
+    ).toBe(true);
   });
 });

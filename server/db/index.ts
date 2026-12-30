@@ -61,16 +61,16 @@ export async function getDb(): Promise<VolungoDb> {
       const pool = new Pool({ connectionString: databaseUrl });
       const db = drizzleNeon(pool, { schema });
 
-      // On a brand-new empty Neon database, auto-apply idempotent SQL migrations and starter seed once
-      const check = await pool.query<{ tbl: string | null }>(
-        `SELECT to_regclass('public.events') AS tbl`,
+      // On a brand-new or unmigrated Neon database, auto-apply idempotent SQL migrations and starter seed once
+      const check = await pool.query<{ events_tbl: string | null; inv_tbl: string | null }>(
+        `SELECT to_regclass('public.events') AS events_tbl, to_regclass('public.volunteer_invitations') AS inv_tbl`,
       );
-      if (!check.rows[0]?.tbl) {
-        console.log('[VolunGo DB] Обнаружена пустая БД Neon — применяю миграции и стартовые данные...');
+      if (!check.rows[0]?.events_tbl || !check.rows[0]?.inv_tbl) {
+        console.log('[VolunGo DB] Применяю недостающие SQL-миграции Neon...');
         for (const mig of readMigrationFiles()) {
           await pool.query(mig.sql);
         }
-        if (process.env.DISABLE_AUTO_SEED !== 'true') {
+        if (!check.rows[0]?.events_tbl && process.env.DISABLE_AUTO_SEED !== 'true') {
           const { seedDatabase } = await import('./seed-runner');
           await seedDatabase(db);
         }

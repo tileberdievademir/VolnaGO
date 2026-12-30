@@ -8,28 +8,30 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
         display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+        editorial: ['"Cormorant Garamond"', 'Georgia', 'serif'],
       },
       colors: {
-        // Calm, modern Indigo-Cobalt primary palette (pleasant in both light and dark modes)
+        // Issyk-Kul Deep Ocean Blue primary palette (trustworthy, humane, calm in light & dark modes)
         brand: {
-          50: '#EEF2FF',
-          100: '#E0E7FF',
-          200: '#C7D2FE',
-          300: '#A5B4FC',
-          400: '#818CF8',
-          500: '#6366F1',
-          600: '#4F46E5',
-          700: '#4338CA',
-          800: '#3730A3',
-          900: '#312E81',
-          950: '#1E1B4B',
+          50: '#F0F9FF',
+          100: '#E0F2FE',
+          200: '#BAE6FD',
+          300: '#7DD3FC',
+          400: '#38BDF8',
+          500: '#0284C7',
+          600: '#0369A1',
+          700: '#075985',
+          800: '#0C4A6E',
+          900: '#0B3954',
+          950: '#082F49',
         },
+        // Warm Sunlit Amber accent (kindness, energy, community warmth)
         accent: {
-          50: '#FFF7ED',
-          100: '#FFEDD5',
-          400: '#FB923C',
-          500: '#F97316',
-          600: '#EA580C',
+          50: '#FFFBEB',
+          100: '#FEF3C7',
+          400: '#FBBF24',
+          500: '#F59E0B',
+          600: '#D97706',
         },
         surface: {
           DEFAULT: 'var(--surface-card)',
@@ -46,9 +48,9 @@ export default {
       },
       boxShadow: {
         card: '0 4px 20px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05)',
-        'card-hover': '0 18px 36px -10px rgba(79, 70, 229, 0.18), 0 6px 14px -4px rgba(15, 23, 42, 0.08)',
-        'btn-brand': '0 8px 20px -6px rgba(79, 70, 229, 0.55)',
-        'btn-brand-hover': '0 12px 26px -6px rgba(79, 70, 229, 0.68)',
+        'card-hover': '0 18px 36px -10px rgba(3, 105, 161, 0.20), 0 6px 14px -4px rgba(15, 23, 42, 0.08)',
+        'btn-brand': '0 8px 20px -6px rgba(3, 105, 161, 0.50)',
+        'btn-brand-hover': '0 12px 26px -6px rgba(2, 132, 199, 0.62)',
         soft: '0 2px 12px rgba(15, 23, 42, 0.06)',
       },
       borderRadius: {

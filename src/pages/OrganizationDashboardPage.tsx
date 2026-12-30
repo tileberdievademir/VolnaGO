@@ -20,6 +20,7 @@ import {
   Sparkles,
   Trash2,
   UserCheck,
+  UserPlus,
   UserX,
   Users,
   XCircle,
@@ -68,12 +69,14 @@ import {
 } from '@/components/ui';
 import { ImageUploadField } from '@/components/ImageUploadField';
 import { OrgAvatar } from '@/components/OrganizationCard';
+import { OrgVolunteersSection } from '@/components/OrgVolunteersSection';
 
 type OrgTab =
   | 'overview'
   | 'profile'
   | 'create'
   | 'events'
+  | 'volunteers'
   | 'applications'
   | 'waitlist'
   | 'participants'
@@ -84,6 +87,7 @@ const ORG_TABS: Array<{ key: OrgTab; label: string; icon: typeof LayoutDashboard
   { key: 'profile', label: 'Профиль организации', icon: Building2 },
   { key: 'create', label: 'Создать мероприятие', icon: PlusCircle },
   { key: 'events', label: 'Мероприятия', icon: Calendar },
+  { key: 'volunteers', label: 'Волонтёры', icon: UserPlus },
   { key: 'applications', label: 'Заявки', icon: FileText },
   { key: 'waitlist', label: 'Лист ожидания', icon: ListOrdered },
   { key: 'participants', label: 'Явка и часы', icon: Users },
@@ -1605,6 +1609,14 @@ export function OrganizationDashboardPage() {
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* 4b. VOLUNTEERS DIRECTORY & INVITATIONS */}
+              {activeTab === 'volunteers' && (
+                <OrgVolunteersSection
+                  events={events}
+                  onCreateEventClick={() => setActiveTab('create')}
+                />
               )}
 
               {/* 5. APPLICATIONS */}

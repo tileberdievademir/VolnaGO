@@ -37,12 +37,12 @@ export function getOrganizationCover(org: { slug: string; focusAreas?: string[] 
 }
 
 const MONOGRAM_GRADIENTS = [
-  'from-indigo-500 to-violet-600',
-  'from-sky-500 to-indigo-600',
-  'from-orange-500 to-rose-500',
-  'from-violet-500 to-fuchsia-600',
-  'from-teal-500 to-cyan-600',
-  'from-rose-500 to-pink-600',
+  'from-sky-600 to-cyan-700',
+  'from-teal-600 to-sky-700',
+  'from-amber-500 to-orange-600',
+  'from-blue-600 to-sky-700',
+  'from-cyan-600 to-teal-700',
+  'from-slate-600 to-sky-800',
 ];
 
 function getOrgInitials(name: string): string {

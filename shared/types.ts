@@ -5,6 +5,7 @@ import type {
   EventFormat,
   EventStatus,
   HoursStatus,
+  InvitationStatus,
   ReportStatus,
   ReportTargetType,
   ReviewModerationStatus,
@@ -322,4 +323,43 @@ export interface PaginatedResponse<T> {
   page: number;
   pageSize: number;
   totalPages: number;
+}
+
+export interface PublicVolunteerDTO {
+  userId: string;
+  displayName: string;
+  city: string;
+  bio: string;
+  avatarUrl: string | null;
+  interests: string[];
+  skills: string[];
+  volunteerDirections: string[];
+  isMinor: boolean;
+  confirmedHours: number;
+  completedEvents: number;
+  invitedEventIds: string[];
+  appliedEventIds: string[];
+  createdAt: string;
+}
+
+export interface VolunteerInvitationDTO {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  organizationSlug: string;
+  organizationLogoUrl: string | null;
+  eventId: string;
+  eventTitle: string;
+  eventSlug: string;
+  eventStartAt: string;
+  eventCity: string;
+  eventDurationHours: number;
+  volunteerUserId: string;
+  volunteerName: string;
+  volunteerCity: string;
+  volunteerAvatarUrl: string | null;
+  message: string;
+  status: InvitationStatus;
+  respondedAt: string | null;
+  createdAt: string;
 }

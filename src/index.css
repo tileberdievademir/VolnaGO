@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    --surface-page: #f3f5fb;
+    --surface-page: #f4f8fb;
     --surface-card: rgba(255, 255, 255, 0.92);
-    --surface-muted: rgba(238, 242, 250, 0.85);
-    --surface-subtle: rgba(226, 232, 246, 0.78);
+    --surface-muted: rgba(236, 244, 250, 0.86);
+    --surface-subtle: rgba(224, 236, 246, 0.78);
     --surface-border: rgba(148, 163, 184, 0.28);
     --ink-primary: #0f172a;
     --ink-secondary: #334155;
@@ -15,10 +15,10 @@
   }
 
   .dark {
-    --surface-page: #090d18;
-    --surface-card: rgba(17, 24, 39, 0.88);
-    --surface-muted: rgba(30, 41, 59, 0.78);
-    --surface-subtle: rgba(51, 65, 85, 0.65);
+    --surface-page: #07101c;
+    --surface-card: rgba(13, 25, 42, 0.88);
+    --surface-muted: rgba(22, 39, 62, 0.78);
+    --surface-subtle: rgba(34, 56, 86, 0.65);
     --surface-border: rgba(148, 163, 184, 0.2);
     --ink-primary: #f1f5f9;
     --ink-secondary: #cbd5e1;
@@ -98,7 +98,7 @@
   }
 
   .vg-ripple-dark {
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.32) 0%, rgba(99, 102, 241, 0) 72%);
+    background: radial-gradient(circle, rgba(14, 165, 233, 0.30) 0%, rgba(14, 165, 233, 0) 72%);
   }
 
   .glass-surface {

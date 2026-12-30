@@ -463,3 +463,36 @@ export const systemSettings = pgTable('system_settings', {
   updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const volunteerInvitations = pgTable(
+  'volunteer_invitations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    volunteerUserId: uuid('volunteer_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    invitedByUserId: uuid('invited_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    message: text('message').notNull().default(''),
+    status: varchar('status', { length: 24 }).notNull().default('pending'),
+    respondedAt: timestamp('responded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_invitations_org').on(table.organizationId, table.createdAt),
+    index('idx_invitations_volunteer').on(table.volunteerUserId, table.status),
+    index('idx_invitations_event_volunteer').on(table.eventId, table.volunteerUserId),
+    check(
+      'chk_invitations_status',
+      sql`${table.status} IN ('pending', 'accepted', 'declined', 'cancelled')`,
+    ),
+  ],
+);

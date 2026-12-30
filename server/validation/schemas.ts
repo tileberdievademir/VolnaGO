@@ -305,6 +305,20 @@ export const respondWaitlistSchema = z
   })
   .strict();
 
+export const createInvitationSchema = z
+  .object({
+    volunteerUserId: z.string().uuid('Некорректный идентификатор волонтёра'),
+    eventId: z.string().uuid('Некорректный идентификатор мероприятия'),
+    message: z.string().trim().max(1000).optional().default(''),
+  })
+  .strict();
+
+export const respondInvitationSchema = z
+  .object({
+    accept: z.boolean(),
+  })
+  .strict();
+
 export const updateChecklistSchema = z
   .object({
     checklistState: z.record(z.string().max(64), z.boolean()),

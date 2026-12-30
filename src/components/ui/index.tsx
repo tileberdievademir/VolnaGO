@@ -16,6 +16,7 @@ import {
   ATTENDANCE_STATUS_LABELS,
   EVENT_STATUS_LABELS,
   HOURS_STATUS_LABELS,
+  INVITATION_STATUS_LABELS,
   VERIFICATION_STATUS_LABELS,
   WAITLIST_STATUS_LABELS,
   getCategoryPhoto,
@@ -23,6 +24,7 @@ import {
   type AttendanceStatus,
   type EventStatus,
   type HoursStatus,
+  type InvitationStatus,
   type VerificationStatus,
   type WaitlistStatus,
 } from '@shared/constants';
@@ -334,6 +336,18 @@ export function WaitlistStatusBadge({ status }: { status: WaitlistStatus }) {
         ? 'warning'
         : 'neutral';
   return <Badge variant={variant}>{WAITLIST_STATUS_LABELS[status]}</Badge>;
+}
+
+export function InvitationStatusBadge({ status }: { status: InvitationStatus }) {
+  const variant =
+    status === 'accepted'
+      ? 'brand'
+      : status === 'pending'
+        ? 'warning'
+        : status === 'declined'
+          ? 'danger'
+          : 'neutral';
+  return <Badge variant={variant}>{INVITATION_STATUS_LABELS[status]}</Badge>;
 }
 
 export function HoursStatusBadge({ status }: { status: HoursStatus }) {
