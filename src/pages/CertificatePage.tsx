@@ -91,17 +91,17 @@ export function CertificatePage() {
         </div>
       </div>
 
-      {/* Printable Official VolunGo Confirmation Document */}
+      {/* Printable Official VolnaGO Confirmation Document */}
       <Card className="print-certificate-sheet relative overflow-hidden border-2 border-brand-200 bg-white p-6 shadow-card-hover sm:p-12">
-        {/* Decorative top emerald accent strip */}
-        <div className="absolute left-0 right-0 top-0 h-2 bg-gradient-to-r from-brand-600 via-brand-500 to-emerald-400" />
+        {/* Decorative top ocean-amber accent strip */}
+        <div className="absolute left-0 right-0 top-0 h-2 bg-gradient-to-r from-brand-600 via-cyan-500 to-accent-400" />
 
         <div className="flex flex-col justify-between gap-4 border-b border-surface-border pb-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <img src="/favicon.svg" alt="VolunGo" className="h-12 w-12 rounded-xl" />
+            <img src="/favicon.svg" alt="VolnaGO" className="h-12 w-12 rounded-xl" />
             <div>
               <div className="font-display text-2xl font-extrabold text-ink">
-                Volun<span className="text-brand-600">Go</span>
+                Volna<span className="text-brand-600">GO</span>
               </div>
               <p className="text-xs font-medium text-ink-muted">
                 Платформа учёта волонтёрского участия • Кыргызстан
@@ -188,7 +188,7 @@ export function CertificatePage() {
               <span className="break-all text-brand-700">{verifyUrl}</span>.
             </p>
             <p className="pt-1 text-[11px]">
-              Документ сформирован автоматически на платформе VolunGo на основании подтверждения
+              Документ сформирован автоматически на платформе VolnaGO на основании подтверждения
               участия организацией и не является нотариально удостоверенным юридическим актом.
             </p>
           </div>

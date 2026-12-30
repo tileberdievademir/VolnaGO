@@ -1,10 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Filter, Plus, RotateCcw, Search } from 'lucide-react';
+import {
+  CalendarCheck,
+  CalendarRange,
+  ChevronDown,
+  ChevronUp,
+  LayoutGrid,
+  List,
+  Plus,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Users,
+  X,
+} from 'lucide-react';
 import { apiRequest, buildQueryString } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import type { EventCardDTO, OrganizationSummaryDTO, PaginatedResponse } from '@shared/types';
-import { CITIES, DEFAULT_CATEGORIES, FORMAT_LABELS } from '@shared/constants';
+import { CITIES, DEFAULT_CATEGORIES, FORMAT_LABELS, getCategoryName } from '@shared/constants';
 import {
   Button,
   Card,
@@ -17,31 +31,73 @@ import {
 } from '@/components/ui';
 import { EventCard } from '@/components/EventCard';
 
+function getTodayIso(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bishkek',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const g = (t: string) => parts.find((p) => p.type === t)?.value || '01';
+  return `${g('year')}-${g('month')}-${g('day')}`;
+}
+
+function getPlusDaysIso(days: number): string {
+  const d = new Date(Date.now() + days * 86400000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bishkek',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const g = (t: string) => parts.find((p) => p.type === t)?.value || '01';
+  return `${g('year')}-${g('month')}-${g('day')}`;
+}
+
 export function EventsPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(searchParams.get('search') || '');
   const [category, setCategory] = useState(searchParams.get('category') || 'all');
   const [city, setCity] = useState(searchParams.get('city') || 'all');
   const [format, setFormat] = useState(searchParams.get('format') || 'all');
   const [organizationId, setOrganizationId] = useState(searchParams.get('organizationId') || 'all');
   const [status, setStatus] = useState(searchParams.get('status') || 'all');
   const [dateFrom, setDateFrom] = useState(searchParams.get('dateFrom') || '');
+  const [dateTo, setDateTo] = useState(searchParams.get('dateTo') || '');
   const [onlyAvailable, setOnlyAvailable] = useState(searchParams.get('onlyAvailable') === 'true');
   const [sort, setSort] = useState(searchParams.get('sort') || 'date_asc');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [showAdvanced, setShowAdvanced] = useState(
+    Boolean(
+      (searchParams.get('city') && searchParams.get('city') !== 'all') ||
+        (searchParams.get('organizationId') && searchParams.get('organizationId') !== 'all') ||
+        searchParams.get('dateFrom') ||
+        searchParams.get('dateTo'),
+    ),
+  );
 
   const [organizations, setOrganizations] = useState<OrganizationSummaryDTO[]>([]);
   const [data, setData] = useState<PaginatedResponse<EventCardDTO> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Debounce search input for smooth typing without flickering API requests
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
   useEffect(() => {
     void apiRequest<{ organizations: OrganizationSummaryDTO[] }>('/api/organizations')
       .then((res) => setOrganizations(res.organizations))
       .catch((err) => {
         console.warn(
-          '[VolunGo EventsPage] Не удалось загрузить список организаций для фильтра:',
+          '[VolnaGO EventsPage] Не удалось загрузить список организаций для фильтра:',
           err instanceof Error ? err.message : err,
         );
       });
@@ -52,13 +108,14 @@ export function EventsPage() {
     setError(null);
     try {
       const qs = buildQueryString({
-        search,
+        search: debouncedSearch,
         category,
         city,
         format,
         organizationId,
         status,
         dateFrom,
+        dateTo,
         onlyAvailable: onlyAvailable ? 'true' : undefined,
         sort,
         page,
@@ -71,17 +128,30 @@ export function EventsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, category, city, format, organizationId, status, dateFrom, onlyAvailable, sort, page]);
+  }, [
+    debouncedSearch,
+    category,
+    city,
+    format,
+    organizationId,
+    status,
+    dateFrom,
+    dateTo,
+    onlyAvailable,
+    sort,
+    page,
+  ]);
 
   useEffect(() => {
     const next = new URLSearchParams();
-    if (search.trim()) next.set('search', search.trim());
+    if (debouncedSearch.trim()) next.set('search', debouncedSearch.trim());
     if (category !== 'all') next.set('category', category);
     if (city !== 'all') next.set('city', city);
     if (format !== 'all') next.set('format', format);
     if (organizationId !== 'all') next.set('organizationId', organizationId);
     if (status !== 'all') next.set('status', status);
     if (dateFrom) next.set('dateFrom', dateFrom);
+    if (dateTo) next.set('dateTo', dateTo);
     if (onlyAvailable) next.set('onlyAvailable', 'true');
     if (sort !== 'date_asc') next.set('sort', sort);
     if (page > 1) next.set('page', String(page));
@@ -89,13 +159,14 @@ export function EventsPage() {
     void fetchEvents();
   }, [
     fetchEvents,
-    search,
+    debouncedSearch,
     category,
     city,
     format,
     organizationId,
     status,
     dateFrom,
+    dateTo,
     onlyAvailable,
     sort,
     page,
@@ -103,210 +174,366 @@ export function EventsPage() {
   ]);
 
   const resetFilters = () => {
-    setSearch('');
+    setSearchInput('');
+    setDebouncedSearch('');
     setCategory('all');
     setCity('all');
     setFormat('all');
     setOrganizationId('all');
     setStatus('all');
     setDateFrom('');
+    setDateTo('');
     setOnlyAvailable(false);
     setSort('date_asc');
     setPage(1);
   };
 
-  const hasFilters =
-    search.trim() !== '' ||
-    category !== 'all' ||
-    city !== 'all' ||
-    format !== 'all' ||
-    organizationId !== 'all' ||
-    status !== 'all' ||
-    dateFrom !== '' ||
-    onlyAvailable ||
-    sort !== 'date_asc';
+  const todayIso = getTodayIso();
+  const weekIso = getPlusDaysIso(7);
+  const isThisWeekActive = dateFrom === todayIso && dateTo === weekIso;
+
+  const toggleThisWeek = () => {
+    if (isThisWeekActive) {
+      setDateFrom('');
+      setDateTo('');
+    } else {
+      setDateFrom(todayIso);
+      setDateTo(weekIso);
+    }
+    setPage(1);
+  };
+
+  const activeFilterChips = useMemo(() => {
+    const chips: Array<{ key: string; label: string; clear: () => void }> = [];
+    if (debouncedSearch.trim()) {
+      chips.push({
+        key: 'search',
+        label: `Поиск: «${debouncedSearch.trim()}»`,
+        clear: () => {
+          setSearchInput('');
+          setDebouncedSearch('');
+          setPage(1);
+        },
+      });
+    }
+    if (category !== 'all') {
+      chips.push({
+        key: 'category',
+        label: `Направление: ${getCategoryName(category)}`,
+        clear: () => {
+          setCategory('all');
+          setPage(1);
+        },
+      });
+    }
+    if (city !== 'all') {
+      chips.push({
+        key: 'city',
+        label: `Город: ${city}`,
+        clear: () => {
+          setCity('all');
+          setPage(1);
+        },
+      });
+    }
+    if (format !== 'all') {
+      chips.push({
+        key: 'format',
+        label: `Формат: ${FORMAT_LABELS[format as keyof typeof FORMAT_LABELS] || format}`,
+        clear: () => {
+          setFormat('all');
+          setPage(1);
+        },
+      });
+    }
+    if (organizationId !== 'all') {
+      const orgName = organizations.find((o) => o.id === organizationId)?.name || 'Организация';
+      chips.push({
+        key: 'org',
+        label: orgName,
+        clear: () => {
+          setOrganizationId('all');
+          setPage(1);
+        },
+      });
+    }
+    if (status !== 'all') {
+      chips.push({
+        key: 'status',
+        label: status === 'published' ? 'Открыт набор' : 'Завершённые',
+        clear: () => {
+          setStatus('all');
+          setPage(1);
+        },
+      });
+    }
+    if (dateFrom || dateTo) {
+      chips.push({
+        key: 'date',
+        label: isThisWeekActive
+          ? 'Ближайшие 7 дней'
+          : `Даты: ${dateFrom || '...'} — ${dateTo || '...'}`,
+        clear: () => {
+          setDateFrom('');
+          setDateTo('');
+          setPage(1);
+        },
+      });
+    }
+    if (onlyAvailable) {
+      chips.push({
+        key: 'avail',
+        label: 'Есть свободные места',
+        clear: () => {
+          setOnlyAvailable(false);
+          setPage(1);
+        },
+      });
+    }
+    return chips;
+  }, [
+    debouncedSearch,
+    category,
+    city,
+    format,
+    organizationId,
+    organizations,
+    status,
+    dateFrom,
+    dateTo,
+    isThisWeekActive,
+    onlyAvailable,
+  ]);
+
+  const hasFilters = activeFilterChips.length > 0 || sort !== 'date_asc';
+  const openSpotsOnPage = useMemo(
+    () => (data?.items || []).reduce((sum, ev) => sum + (ev.status === 'published' ? ev.spotsLeft : 0), 0),
+    [data],
+  );
 
   return (
     <div className="container-page py-8 sm:py-12">
-      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* Header + Live Counters + Role CTA */}
+      <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">Каталог мероприятий</h1>
-          <p className="mt-2 text-base text-ink-muted">
-            Выбирайте волонтёрские акции по направлению, городу, организации, дате и наличию мест
+          <p className="mt-2 max-w-2xl text-base text-ink-muted">
+            Выбирайте волонтёрские акции по направлению, городу, формату, дате и наличию свободных
+            мест
           </p>
         </div>
-        {user?.role === 'organization' && (
-          <Link to="/dashboard/organization?tab=create">
-            <Button size="sm">
-              <Plus className="h-4 w-4" />
-              Создать мероприятие
-            </Button>
-          </Link>
-        )}
-        {user?.role === 'volunteer' && (
-          <Link to="/dashboard/volunteer?tab=applications">
-            <Button variant="outline" size="sm">
-              Мои заявки
-            </Button>
-          </Link>
-        )}
-      </div>
 
-      {/* Filters Panel */}
-      <Card className="mb-8 p-4 sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Filter className="h-4 w-4 text-brand-600" />
-            Поиск и фильтры
-          </div>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Сбросить все
-            </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {!loading && data && (
+            <div className="glass-surface flex flex-wrap items-center gap-4 rounded-2xl border border-surface-border px-4 py-2.5 text-sm shadow-soft">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                <CalendarCheck className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+                Найдено: {data.total}
+              </span>
+              <span className="h-4 w-px bg-surface-border" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                <Users className="h-4 w-4 text-accent-500" />
+                Свободных мест на стр.: {openSpotsOnPage}
+              </span>
+            </div>
+          )}
+
+          {user?.role === 'organization' && (
+            <Link to="/dashboard/organization?tab=create">
+              <Button size="sm">
+                <Plus className="h-4 w-4" />
+                Создать мероприятие
+              </Button>
+            </Link>
+          )}
+          {user?.role === 'volunteer' && (
+            <Link to="/dashboard/volunteer?tab=applications">
+              <Button variant="outline" size="sm">
+                Мои заявки
+              </Button>
+            </Link>
           )}
         </div>
+      </div>
 
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
-            <label htmlFor="events-search" className="mb-1.5 block text-sm font-medium text-ink">
-              Поиск по названию, описанию или месту
-            </label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="events-search"
-                type="search"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Например: посадка деревьев, приют, обучение..."
-                className={`${inputBaseClass} pl-10`}
-              />
-            </div>
-          </div>
-
-          <Select
-            label="Категория"
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
+      {/* 1-Click Category Ribbon */}
+      <div className="mb-5 flex gap-2 overflow-x-auto pb-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setCategory('all');
+            setPage(1);
+          }}
+          className={`btn-tactile min-h-[38px] shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold ${
+            category === 'all'
+              ? 'border-brand-500 bg-brand-600 text-white shadow-btn-brand'
+              : 'glass-surface border-surface-border text-ink-secondary hover:text-ink'
+          }`}
+        >
+          Все направления
+        </button>
+        {DEFAULT_CATEGORIES.map((c) => (
+          <button
+            key={c.slug}
+            type="button"
+            onClick={() => {
+              setCategory(category === c.slug ? 'all' : c.slug);
               setPage(1);
             }}
+            className={`btn-tactile min-h-[38px] shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold ${
+              category === c.slug
+                ? 'border-brand-500 bg-brand-600 text-white shadow-btn-brand'
+                : 'glass-surface border-surface-border text-ink-secondary hover:text-ink'
+            }`}
           >
-            <option value="all">Все категории</option>
-            {DEFAULT_CATEGORIES.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+            {c.name}
+          </button>
+        ))}
+      </div>
 
-          <Select
-            label="Город"
-            value={city}
-            onChange={(e) => {
-              setCity(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">Все города</option>
-            {CITIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            label="Формат"
-            value={format}
-            onChange={(e) => {
-              setFormat(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">Любой формат</option>
-            {Object.entries(FORMAT_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            label="Организация"
-            value={organizationId}
-            onChange={(e) => {
-              setOrganizationId(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">Все организации</option>
-            {organizations.map((org) => (
-              <option key={org.id} value={org.id}>
-                {org.name}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            label="Статус"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">Все актуальные</option>
-            <option value="published">Открыт набор</option>
-            <option value="completed">Завершённые</option>
-          </Select>
-
-          <div>
-            <label htmlFor="events-date" className="mb-1.5 block text-sm font-medium text-ink">
-              Дата начиная с
-            </label>
+      {/* Search + Quick Presets + Expandable Detailed Filters */}
+      <Card className="mb-6 p-4 sm:p-6">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
-              id="events-date"
-              type="date"
-              value={dateFrom}
+              id="events-search"
+              type="search"
+              value={searchInput}
               onChange={(e) => {
-                setDateFrom(e.target.value);
+                setSearchInput(e.target.value);
                 setPage(1);
               }}
-              className={inputBaseClass}
+              placeholder="Поиск по названию, описанию, парку или организации..."
+              className={`${inputBaseClass} pl-10`}
             />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant={showAdvanced ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() => setShowAdvanced((v) => !v)}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Фильтры
+              {showAdvanced ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </Button>
+
+            <div className="glass-surface inline-flex rounded-xl border border-surface-border p-1">
+              <button
+                type="button"
+                aria-label="Показать сеткой"
+                title="Сетка"
+                onClick={() => setViewMode('grid')}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                  viewMode === 'grid'
+                    ? 'bg-brand-600 text-white'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Показать списком"
+                title="Список"
+                onClick={() => setViewMode('list')}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                  viewMode === 'list'
+                    ? 'bg-brand-600 text-white'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col items-start justify-between gap-3 border-t border-surface-border pt-4 sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink-secondary">
-              <input
-                type="checkbox"
-                checked={onlyAvailable}
-                onChange={(e) => {
-                  setOnlyAvailable(e.target.checked);
-                  setPage(1);
-                }}
-                className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-              />
-              Только со свободными местами
-            </label>
-            <span className="text-sm text-ink-muted">
-              {data ? `Найдено: ${data.total}` : 'Загрузка...'}
-            </span>
-          </div>
+        {/* 1-Click Quick Presets */}
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setOnlyAvailable((v) => !v);
+              setPage(1);
+            }}
+            className={`btn-tactile inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+              onlyAvailable
+                ? 'border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-400 dark:bg-brand-500/20 dark:text-brand-200'
+                : 'border-surface-border bg-surface-muted text-ink-secondary hover:text-ink'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Только со свободными местами
+          </button>
 
-          <div className="flex items-center gap-2.5">
-            <label htmlFor="events-sort" className="text-sm font-medium text-ink-secondary">
+          <button
+            type="button"
+            onClick={toggleThisWeek}
+            className={`btn-tactile inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+              isThisWeekActive
+                ? 'border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-400 dark:bg-brand-500/20 dark:text-brand-200'
+                : 'border-surface-border bg-surface-muted text-ink-secondary hover:text-ink'
+            }`}
+          >
+            <CalendarRange className="h-3.5 w-3.5" />
+            На этой неделе
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFormat(format === 'online' ? 'all' : 'online');
+              setPage(1);
+            }}
+            className={`btn-tactile inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 text-xs font-semibold ${
+              format === 'online'
+                ? 'border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-400 dark:bg-brand-500/20 dark:text-brand-200'
+                : 'border-surface-border bg-surface-muted text-ink-secondary hover:text-ink'
+            }`}
+          >
+            Онлайн
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFormat(format === 'offline' ? 'all' : 'offline');
+              setPage(1);
+            }}
+            className={`btn-tactile inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 text-xs font-semibold ${
+              format === 'offline'
+                ? 'border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-400 dark:bg-brand-500/20 dark:text-brand-200'
+                : 'border-surface-border bg-surface-muted text-ink-secondary hover:text-ink'
+            }`}
+          >
+            Офлайн
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStatus(status === 'published' ? 'all' : 'published');
+              setPage(1);
+            }}
+            className={`btn-tactile inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 text-xs font-semibold ${
+              status === 'published'
+                ? 'border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-400 dark:bg-brand-500/20 dark:text-brand-200'
+                : 'border-surface-border bg-surface-muted text-ink-secondary hover:text-ink'
+            }`}
+          >
+            Открыт набор
+          </button>
+
+          <div className="ml-auto flex items-center gap-2">
+            <label htmlFor="events-sort" className="hidden text-xs font-medium text-ink-muted sm:inline">
               Сортировка:
             </label>
             <select
@@ -316,7 +543,7 @@ export function EventsPage() {
                 setSort(e.target.value);
                 setPage(1);
               }}
-              className="min-h-[40px] rounded-xl border border-surface-border bg-white/90 px-3 py-1.5 text-sm text-ink focus:border-brand-500 focus:outline-none dark:bg-slate-900/80"
+              className="min-h-[36px] rounded-xl border border-surface-border bg-white/90 px-3 py-1 text-xs font-semibold text-ink focus:border-brand-500 focus:outline-none dark:bg-slate-900/80"
             >
               <option value="date_asc">Сначала ближайшие</option>
               <option value="newest">Сначала новые</option>
@@ -326,6 +553,113 @@ export function EventsPage() {
             </select>
           </div>
         </div>
+
+        {/* Advanced Filter Grid */}
+        {showAdvanced && (
+          <div className="mt-4 grid gap-3.5 border-t border-surface-border pt-4 sm:grid-cols-2 lg:grid-cols-5">
+            <Select
+              label="Город"
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Все города</option>
+              {CITIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              label="Организация"
+              value={organizationId}
+              onChange={(e) => {
+                setOrganizationId(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Все организации</option>
+              {organizations.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              label="Статус"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Все актуальные</option>
+              <option value="published">Открыт набор</option>
+              <option value="completed">Завершённые</option>
+            </Select>
+
+            <div>
+              <label htmlFor="events-date-from" className="mb-1.5 block text-sm font-medium text-ink">
+                Дата от
+              </label>
+              <input
+                id="events-date-from"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
+                className={inputBaseClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="events-date-to" className="mb-1.5 block text-sm font-medium text-ink">
+                Дата до
+              </label>
+              <input
+                id="events-date-to"
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
+                className={inputBaseClass}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Active Filter Chips */}
+        {activeFilterChips.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-surface-border pt-3.5">
+            {activeFilterChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={chip.clear}
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-100/80 px-3 py-1 text-xs font-semibold text-brand-800 transition-colors hover:bg-brand-200/80 dark:bg-brand-500/25 dark:text-brand-200"
+              >
+                <span>{chip.label}</span>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Сбросить все
+            </button>
+          </div>
+        )}
       </Card>
 
       {/* Results */}
@@ -351,11 +685,19 @@ export function EventsPage() {
         />
       ) : (
         <>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {data.items.map((ev) => (
-              <EventCard key={ev.id} event={ev} />
-            ))}
-          </div>
+          {viewMode === 'list' ? (
+            <div className="space-y-4">
+              {data.items.map((ev) => (
+                <EventCard key={ev.id} event={ev} layout="list" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {data.items.map((ev) => (
+                <EventCard key={ev.id} event={ev} layout="grid" />
+              ))}
+            </div>
+          )}
           <Pagination page={data.page} totalPages={data.totalPages} onPageChange={setPage} />
         </>
       )}

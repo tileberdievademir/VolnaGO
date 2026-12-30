@@ -5,13 +5,13 @@ export function PrivacyPolicyPage() {
   return (
     <div className="container-page max-w-4xl py-10 sm:py-14">
       <Card className="space-y-5 p-6 sm:p-10">
-        <h1 className="text-3xl font-extrabold text-ink">Политика конфиденциальности VolunGo</h1>
-        <p className="text-sm text-ink-muted">Актуальная редакция для пользователей платформы VolunGo</p>
+        <h1 className="text-3xl font-extrabold text-ink">Политика конфиденциальности VolnaGO</h1>
+        <p className="text-sm text-ink-muted">Актуальная редакция для пользователей платформы VolnaGO</p>
 
         <section className="space-y-2">
           <h2 className="text-xl font-bold text-ink">1. Минимизация сбора данных</h2>
           <p className="text-base text-ink-secondary">
-            VolunGo запрашивает только сведения, необходимые для участия в волонтёрских
+            VolnaGO запрашивает только сведения, необходимые для участия в волонтёрских
             мероприятиях и подтверждения часов: электронную почту, публичное имя, город и
             добровольно указанные навыки и интересы.
           </p>
@@ -52,13 +52,13 @@ export function TermsPage() {
   return (
     <div className="container-page max-w-4xl py-10 sm:py-14">
       <Card className="space-y-5 p-6 sm:p-10">
-        <h1 className="text-3xl font-extrabold text-ink">Пользовательское соглашение VolunGo</h1>
-        <p className="text-sm text-ink-muted">Правила использования цифровой платформы VolunGo</p>
+        <h1 className="text-3xl font-extrabold text-ink">Пользовательское соглашение VolnaGO</h1>
+        <p className="text-sm text-ink-muted">Правила использования цифровой платформы VolnaGO</p>
 
         <section className="space-y-2">
           <h2 className="text-xl font-bold text-ink">1. Назначение сервиса</h2>
           <p className="text-base text-ink-secondary">
-            VolunGo предоставляет площадку для взаимодействия добровольцев и организаций,
+            VolnaGO предоставляет площадку для взаимодействия добровольцев и организаций,
             проводящих общественно полезные и благотворительные мероприятия.
           </p>
         </section>

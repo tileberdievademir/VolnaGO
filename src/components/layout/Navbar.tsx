@@ -11,6 +11,7 @@ const navLinks = [
   { to: '/events', label: 'Мероприятия' },
   { to: '/organizations', label: 'Организации' },
   { to: '/rating', label: 'Рейтинг' },
+  { to: '/verify', label: 'Проверка часов' },
 ];
 
 export function Navbar() {
@@ -44,13 +45,13 @@ export function Navbar() {
         >
           <img
             src="/favicon.svg"
-            alt="Логотип VolunGo"
+            alt="Логотип VolnaGO"
             className="h-9 w-9 rounded-xl shadow-sm transition-transform duration-200 group-hover:scale-105"
           />
           <span>
-            Volun
+            Volna
             <span className="bg-gradient-to-r from-brand-600 to-cyan-500 bg-clip-text text-transparent dark:from-brand-300 dark:to-cyan-400">
-              Go
+              GO
             </span>
           </span>
         </Link>

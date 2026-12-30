@@ -98,7 +98,7 @@ export function OrgVolunteersSection({
     const availableForVol = openPublishedEvents.filter(
       (ev) => !vol.invitedEventIds.includes(ev.id) && !vol.appliedEventIds.includes(ev.id),
     );
-    setSelectedEventId(availableForVol[0]?.id || openPublishedEvents[0]?.id || '');
+    setSelectedEventId(availableForVol[0]?.id || '');
   };
 
   const handleSendInvitation = async (e: React.FormEvent) => {
@@ -430,6 +430,32 @@ export function OrgVolunteersSection({
                 >
                   Создать мероприятие
                 </Button>
+              </div>
+            ) : openPublishedEvents.every(
+                (ev) =>
+                  inviteTarget.invitedEventIds.includes(ev.id) ||
+                  inviteTarget.appliedEventIds.includes(ev.id),
+              ) ? (
+              <div className="space-y-3 rounded-xl bg-surface-muted p-4 text-sm text-ink-secondary">
+                <p>
+                  Волонтёр <strong>{inviteTarget.displayName}</strong> уже приглашён или участвует
+                  во всех ваших текущих открытых мероприятиях.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setInviteTarget(null);
+                      onCreateEventClick();
+                    }}
+                  >
+                    Создать новое мероприятие
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setInviteTarget(null)}>
+                    Закрыть
+                  </Button>
+                </div>
               </div>
             ) : (
               <>

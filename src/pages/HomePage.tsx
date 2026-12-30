@@ -183,7 +183,7 @@ export function HomePage() {
             </h1>
 
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-              VolunGo объединяет волонтёров, НКО, благотворительные фонды и общественные инициативы.
+              VolnaGO объединяет волонтёров, НКО, благотворительные фонды и общественные инициативы.
               Находите мероприятия, откликайтесь онлайн и получайте официальное подтверждение часов.
             </p>
 
@@ -465,7 +465,7 @@ export function HomePage() {
                 <div className="relative z-10">
                   <CheckCircle2 className="mx-auto mb-3 h-9 w-9 text-accent-400" />
                   <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
-                    Присоединяйтесь к сообществу VolunGo
+                    Присоединяйтесь к сообществу VolnaGO
                   </h2>
                   <p className="mx-auto mt-2.5 max-w-2xl text-base text-sky-100">
                     Начните помогать уже на этих выходных или опубликуйте мероприятия своей

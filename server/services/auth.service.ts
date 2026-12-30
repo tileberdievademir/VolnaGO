@@ -176,7 +176,7 @@ export async function registerUser(
     await tx.insert(schema.notifications).values({
       userId: newUser.id,
       type: 'welcome',
-      title: 'Добро пожаловать в VolunGo!',
+      title: 'Добро пожаловать в VolnaGO!',
       body:
         input.accountType === 'volunteer'
           ? 'Заполните профиль волонтёра и выберите первое мероприятие в каталоге.'

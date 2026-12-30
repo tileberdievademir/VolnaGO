@@ -224,7 +224,7 @@ export function AdminDashboardPage() {
   return (
     <div className="container-page py-8 sm:py-10">
       <div className="mb-6">
-        <p className="text-sm font-semibold text-brand-700">Администрирование VolunGo</p>
+        <p className="text-sm font-semibold text-brand-700">Администрирование VolnaGO</p>
         <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">Административная панель</h1>
       </div>
 

@@ -8,11 +8,11 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <Link to="/" className="flex items-center gap-2.5 text-xl font-extrabold text-ink">
-              <img src="/favicon.svg" alt="VolunGo" className="h-8 w-8 rounded-lg" />
+              <img src="/favicon.svg" alt="VolnaGO" className="h-8 w-8 rounded-lg" />
               <span>
-                Volun
+                Volna
                 <span className="bg-gradient-to-r from-brand-600 to-cyan-500 bg-clip-text text-transparent dark:from-brand-300 dark:to-cyan-400">
-                  Go
+                  GO
                 </span>
               </span>
             </Link>
@@ -86,10 +86,10 @@ export function Footer() {
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
                 <a
-                  href="mailto:support@volungo.kg"
+                  href="mailto:support@volnago.kg"
                   className="hover:text-brand-600 dark:hover:text-brand-300"
                 >
-                  support@volungo.kg
+                  support@volnago.kg
                 </a>
               </li>
             </ul>
@@ -97,7 +97,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-surface-border pt-6 text-xs text-ink-muted sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} VolunGo. Все права защищены.</p>
+          <p>© {new Date().getFullYear()} VolnaGO. Все права защищены.</p>
           <p>Развитие волонтёрского сообщества в Бишкеке и Кыргызстане.</p>
         </div>
       </div>

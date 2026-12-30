@@ -727,9 +727,28 @@ export function OrganizationDashboardPage() {
     }
   };
 
-  const handleExportCsv = (eventId: string) => {
-    window.location.href = `/api/organization/events/${eventId}/export.csv`;
-    notify('Выгрузка CSV начата');
+  const handleExportCsv = async (eventId: string) => {
+    try {
+      const res = await fetch(`/api/organization/events/${eventId}/export.csv`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || 'Не удалось выгрузить CSV-файл');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `volnago-participants-${eventId.slice(0, 8)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      notify('Список участников сохранён в CSV');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Ошибка выгрузки CSV', 'error');
+    }
   };
 
   return (
@@ -834,7 +853,7 @@ export function OrganizationDashboardPage() {
                         <div className="flex items-center gap-2">
                           <Sparkles className="h-5 w-5 text-brand-600 dark:text-brand-400" />
                           <h2 className="text-base font-bold text-ink">
-                            Запуск организации на VolunGo
+                            Запуск организации на VolnaGO
                           </h2>
                         </div>
                         <span className="text-xs font-bold text-brand-700 dark:text-brand-300">
@@ -1895,44 +1914,44 @@ export function OrganizationDashboardPage() {
                               )}
                             </div>
 
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                size="sm"
-                                variant={a.attendanceStatus === 'present' ? 'secondary' : 'outline'}
-                                onClick={() => handleMarkAttendance(a, 'present')}
-                              >
-                                <UserCheck className="h-4 w-4" />
-                                Пришёл
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant={a.attendanceStatus === 'absent' ? 'danger' : 'outline'}
-                                onClick={() => handleMarkAttendance(a, 'absent')}
-                              >
-                                <UserX className="h-4 w-4" />
-                                Не пришёл
-                              </Button>
-                              <Button
-                                size="sm"
-                                disabled={
-                                  a.attendanceStatus === 'absent' ||
-                                  a.hoursRecord?.status === 'confirmed'
-                                }
-                                title={
-                                  a.attendanceStatus === 'absent'
-                                    ? 'Участник отмечен как «Не пришёл» — часы не начисляются'
-                                    : a.hoursRecord?.status === 'confirmed'
-                                      ? 'Часы уже подтверждены'
-                                      : 'Подтвердить участие и начислить волонтёрские часы'
-                                }
-                                onClick={() => openHoursModal(a)}
-                              >
-                                <Clock className="h-4 w-4" />
-                                {a.hoursRecord?.status === 'confirmed'
-                                  ? 'Часы подтверждены'
-                                  : 'Подтвердить участие и начислить часы'}
-                              </Button>
-                            </div>
+                              <div className="space-y-1.5">
+                                <div className="flex flex-wrap gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant={a.attendanceStatus === 'present' ? 'secondary' : 'outline'}
+                                    onClick={() => handleMarkAttendance(a, 'present')}
+                                  >
+                                    <UserCheck className="h-4 w-4" />
+                                    Пришёл
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant={a.attendanceStatus === 'absent' ? 'danger' : 'outline'}
+                                    onClick={() => handleMarkAttendance(a, 'absent')}
+                                  >
+                                    <UserX className="h-4 w-4" />
+                                    Не пришёл
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    disabled={
+                                      a.attendanceStatus === 'absent' ||
+                                      a.hoursRecord?.status === 'confirmed'
+                                    }
+                                    onClick={() => openHoursModal(a)}
+                                  >
+                                    <Clock className="h-4 w-4" />
+                                    {a.hoursRecord?.status === 'confirmed'
+                                      ? 'Часы подтверждены'
+                                      : 'Подтвердить участие и начислить часы'}
+                                  </Button>
+                                </div>
+                                {a.attendanceStatus === 'absent' && (
+                                  <p className="text-xs text-ink-muted">
+                                    Отмечено «Не пришёл» — чтобы начислить часы, сначала нажмите «Пришёл».
+                                  </p>
+                                )}
+                              </div>
                           </div>
                         </Card>
                       ))}

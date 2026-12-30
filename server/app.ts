@@ -141,7 +141,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     // Health check
     if (method === 'GET' && pathname === '/api/health') {
       await getDb();
-      return sendJson(res, 200, { status: 'ok', service: 'VolunGo API' });
+      return sendJson(res, 200, { status: 'ok', service: 'VolnaGO API' });
     }
 
     // ==================== AUTH ====================

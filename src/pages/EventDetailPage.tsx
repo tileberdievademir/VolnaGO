@@ -597,7 +597,7 @@ export function EventDetailPage() {
               <div>
                 <h2 className="text-lg font-bold text-ink">Контакты координатора и организации</h2>
                 <p className="text-xs text-ink-muted">
-                  Доступны всем авторизованным пользователям VolunGo
+                  Доступны всем авторизованным пользователям VolnaGO
                 </p>
               </div>
               {!contacts?.allowed && (
@@ -974,9 +974,22 @@ export function EventDetailPage() {
                   Встать в лист ожидания
                 </Button>
               ) : (
-                <Button className="w-full" disabled>
-                  Набор закрыт
-                </Button>
+                <div className="space-y-2.5">
+                  <div className="rounded-xl bg-surface-muted p-3.5 text-center text-xs font-medium text-ink-secondary">
+                    {event.status === 'completed'
+                      ? 'Это мероприятие уже завершено — набор закрыт.'
+                      : event.status === 'cancelled'
+                        ? 'Мероприятие отменено организатором.'
+                        : event.status === 'archived'
+                          ? 'Мероприятие перенесено в архив.'
+                          : 'Набор на это мероприятие сейчас закрыт.'}
+                  </div>
+                  <Link to={`/events?category=${event.category}`} className="block">
+                    <Button variant="outline" className="w-full" size="sm">
+                      Смотреть похожие мероприятия
+                    </Button>
+                  </Link>
+                </div>
               )}
 
               {/* Add to Calendar Dropdown */}

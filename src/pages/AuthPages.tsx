@@ -35,7 +35,7 @@ function AlreadySignedInCard({
           )}
         </div>
         <div>
-          <h1 className="text-2xl font-extrabold text-ink">Вы уже вошли в VolunGo</h1>
+          <h1 className="text-2xl font-extrabold text-ink">Вы уже вошли в VolnaGO</h1>
           <p className="mt-2 text-sm text-ink-secondary">
             Текущий аккаунт: <strong>{accountName}</strong> ({ROLE_LABELS[user.role]})
           </p>
@@ -89,7 +89,7 @@ export function LoginPage() {
         body: { email, password },
       });
       setUser(res.user);
-      notify('С возвращением в VolunGo!');
+      notify('С возвращением в VolnaGO!');
       if (from) {
         navigate(from, { replace: true });
       } else if (res.user.role === 'admin') {
@@ -110,7 +110,7 @@ export function LoginPage() {
     <div className="container-page flex min-h-[calc(100vh-14rem)] items-center justify-center py-10">
       <div className="w-full max-w-md space-y-5">
         <div className="text-center">
-          <h1 className="text-3xl font-extrabold text-ink">Вход в VolunGo</h1>
+          <h1 className="text-3xl font-extrabold text-ink">Вход в VolnaGO</h1>
           <p className="mt-2 text-sm text-ink-muted">
             Войдите, чтобы управлять заявками, мероприятиями и волонтёрскими часами
           </p>
@@ -250,7 +250,7 @@ export function RegisterPage() {
         },
       });
       setUser(res.user);
-      notify('Аккаунт успешно создан! Добро пожаловать в VolunGo.');
+      notify('Аккаунт успешно создан! Добро пожаловать в VolnaGO.');
       navigate(
         accountType === 'organization' ? '/dashboard/organization' : '/dashboard/volunteer',
         { replace: true },
@@ -448,7 +448,7 @@ export function RegisterPage() {
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
                 <span>
                   После регистрации ваша организация получит статус «На проверке» и сможет
-                  пройти верификацию администраторами VolunGo.
+                  пройти верификацию администраторами VolnaGO.
                 </span>
               </div>
             )}

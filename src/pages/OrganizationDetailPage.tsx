@@ -239,7 +239,7 @@ export function OrganizationDetailPage() {
                 Статус проверки на платформе
               </div>
               {org.verificationStatus === 'verified'
-                ? 'Организация прошла проверку администраторами VolunGo.'
+                ? 'Организация прошла проверку администраторами VolnaGO.'
                 : org.verificationStatus === 'rejected'
                   ? 'Проверка организации не пройдена.'
                   : 'Организация находится на этапе проверки администраторами.'}
