@@ -926,10 +926,40 @@ export function EventDetailPage() {
                     </Link>
                   </p>
                 </div>
-              ) : user.role !== 'volunteer' ? (
-                <p className="rounded-xl bg-surface-muted p-3.5 text-center text-sm text-ink-muted">
-                  Отклик на мероприятия доступен для аккаунтов волонтёров.
-                </p>
+              ) : user.role === 'organization' && user.organization?.id === event.organizationId ? (
+                <div className="space-y-2.5">
+                  <p className="rounded-xl bg-brand-50/70 p-3 text-center text-xs font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-200">
+                    Это мероприятие вашей организации
+                  </p>
+                  <Link to="/dashboard/organization?tab=applications" className="block">
+                    <Button className="w-full" size="md">
+                      Смотреть заявки
+                    </Button>
+                  </Link>
+                  <Link to="/dashboard/organization?tab=events" className="block">
+                    <Button variant="outline" className="w-full" size="sm">
+                      Управлять мероприятием
+                    </Button>
+                  </Link>
+                </div>
+              ) : user.role === 'organization' ? (
+                <div className="space-y-2.5">
+                  <p className="rounded-xl bg-surface-muted p-3 text-center text-xs text-ink-muted">
+                    Вы вошли как организация. Чтобы создать своё событие или пригласить волонтёров,
+                    перейдите в кабинет.
+                  </p>
+                  <Link to="/dashboard/organization" className="block">
+                    <Button variant="outline" className="w-full" size="sm">
+                      Кабинет организации
+                    </Button>
+                  </Link>
+                </div>
+              ) : user.role === 'admin' ? (
+                <Link to="/admin" className="block">
+                  <Button variant="outline" className="w-full" size="md">
+                    Панель администратора
+                  </Button>
+                </Link>
               ) : canApply ? (
                 <Button className="w-full" size="lg" onClick={() => setApplyOpen(true)}>
                   Откликнуться

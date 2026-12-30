@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Archive,
   Building2,
@@ -140,8 +140,26 @@ export function OrganizationDashboardPage() {
   const { user, refreshUser } = useAuth();
   const { notify } = useToast();
   const org = user?.organization;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab') as OrgTab | null;
 
-  const [activeTab, setActiveTab] = useState<OrgTab>('overview');
+  const [activeTab, setActiveTabState] = useState<OrgTab>(
+    requestedTab && ORG_TABS.some((t) => t.key === requestedTab) ? requestedTab : 'overview',
+  );
+
+  const setActiveTab = useCallback(
+    (tab: OrgTab) => {
+      setActiveTabState(tab);
+      setSearchParams(tab === 'overview' ? {} : { tab }, { replace: true });
+    },
+    [setSearchParams],
+  );
+
+  useEffect(() => {
+    if (requestedTab && ORG_TABS.some((t) => t.key === requestedTab) && requestedTab !== activeTab) {
+      setActiveTabState(requestedTab);
+    }
+  }, [requestedTab, activeTab]);
   const [events, setEvents] = useState<EventCardDTO[]>([]);
   const [applications, setApplications] = useState<ApplicationDTO[]>([]);
   const [waitlist, setWaitlist] = useState<WaitlistEntryDTO[]>([]);

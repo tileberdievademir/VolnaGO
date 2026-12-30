@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import type {
   EventCardDTO,
   OrganizationSummaryDTO,
@@ -100,6 +101,7 @@ const BENEFITS = [
 
 export function HomePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<HomeSectionTab>('events');
   const [searchQuery, setSearchQuery] = useState('');
   const [stats, setStats] = useState<PlatformStatsDTO | null>(null);
@@ -205,17 +207,63 @@ export function HomePage() {
             </form>
 
             <div className="mt-5 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              <Link to="/events">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Найти мероприятие
-                  <ArrowRight className="h-5 w-5" />
-                </Button>
-              </Link>
-              <Link to="/register?type=organization">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Стать партнёром
-                </Button>
-              </Link>
+              {user?.role === 'organization' ? (
+                <>
+                  <Link to="/dashboard/organization?tab=create">
+                    <Button size="lg" className="w-full sm:w-auto">
+                      Создать мероприятие
+                      <ArrowRight className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Link to="/dashboard/organization?tab=volunteers">
+                    <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                      Найти волонтёров
+                    </Button>
+                  </Link>
+                </>
+              ) : user?.role === 'volunteer' ? (
+                <>
+                  <Link to="/events">
+                    <Button size="lg" className="w-full sm:w-auto">
+                      Найти мероприятие
+                      <ArrowRight className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Link to="/dashboard/volunteer">
+                    <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                      Мой кабинет
+                    </Button>
+                  </Link>
+                </>
+              ) : user?.role === 'admin' ? (
+                <>
+                  <Link to="/admin">
+                    <Button size="lg" className="w-full sm:w-auto">
+                      Панель администратора
+                      <ArrowRight className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Link to="/events">
+                    <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                      Каталог мероприятий
+                    </Button>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link to="/events">
+                    <Button size="lg" className="w-full sm:w-auto">
+                      Найти мероприятие
+                      <ArrowRight className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Link to="/register?type=organization">
+                    <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                      Стать партнёром
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
@@ -424,23 +472,76 @@ export function HomePage() {
                     организации и найдите мотивированных волонтёров.
                   </p>
                   <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-                    <Link to="/register">
-                      <Button
-                        size="lg"
-                        className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
-                      >
-                        Создать аккаунт волонтёра
-                      </Button>
-                    </Link>
-                    <Link to="/register?type=organization">
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        className="w-full border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:w-auto"
-                      >
-                        Зарегистрировать организацию
-                      </Button>
-                    </Link>
+                    {user?.role === 'organization' ? (
+                      <>
+                        <Link to="/dashboard/organization?tab=create">
+                          <Button
+                            size="lg"
+                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
+                          >
+                            Создать мероприятие
+                          </Button>
+                        </Link>
+                        <Link to="/dashboard/organization?tab=volunteers">
+                          <Button
+                            variant="outline"
+                            size="lg"
+                            className="w-full border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:w-auto"
+                          >
+                            База волонтёров
+                          </Button>
+                        </Link>
+                      </>
+                    ) : user?.role === 'volunteer' ? (
+                      <>
+                        <Link to="/events">
+                          <Button
+                            size="lg"
+                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
+                          >
+                            Выбрать мероприятие
+                          </Button>
+                        </Link>
+                        <Link to="/dashboard/volunteer?tab=hours">
+                          <Button
+                            variant="outline"
+                            size="lg"
+                            className="w-full border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:w-auto"
+                          >
+                            Мои волонтёрские часы
+                          </Button>
+                        </Link>
+                      </>
+                    ) : user?.role === 'admin' ? (
+                      <Link to="/admin">
+                        <Button
+                          size="lg"
+                          className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
+                        >
+                          Открыть админ-панель
+                        </Button>
+                      </Link>
+                    ) : (
+                      <>
+                        <Link to="/register">
+                          <Button
+                            size="lg"
+                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
+                          >
+                            Создать аккаунт волонтёра
+                          </Button>
+                        </Link>
+                        <Link to="/register?type=organization">
+                          <Button
+                            variant="outline"
+                            size="lg"
+                            className="w-full border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:w-auto"
+                          >
+                            Зарегистрировать организацию
+                          </Button>
+                        </Link>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Filter, RotateCcw, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Filter, Plus, RotateCcw, Search } from 'lucide-react';
 import { apiRequest, buildQueryString } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import type { EventCardDTO, OrganizationSummaryDTO, PaginatedResponse } from '@shared/types';
 import { CITIES, DEFAULT_CATEGORIES, FORMAT_LABELS } from '@shared/constants';
 import {
@@ -17,6 +18,7 @@ import {
 import { EventCard } from '@/components/EventCard';
 
 export function EventsPage() {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [category, setCategory] = useState(searchParams.get('category') || 'all');
@@ -126,11 +128,28 @@ export function EventsPage() {
 
   return (
     <div className="container-page py-8 sm:py-12">
-      <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">Каталог мероприятий</h1>
-        <p className="mt-2 text-base text-ink-muted">
-          Выбирайте волонтёрские акции по направлению, городу, организации, дате и наличию мест
-        </p>
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">Каталог мероприятий</h1>
+          <p className="mt-2 text-base text-ink-muted">
+            Выбирайте волонтёрские акции по направлению, городу, организации, дате и наличию мест
+          </p>
+        </div>
+        {user?.role === 'organization' && (
+          <Link to="/dashboard/organization?tab=create">
+            <Button size="sm">
+              <Plus className="h-4 w-4" />
+              Создать мероприятие
+            </Button>
+          </Link>
+        )}
+        {user?.role === 'volunteer' && (
+          <Link to="/dashboard/volunteer?tab=applications">
+            <Button variant="outline" size="sm">
+              Мои заявки
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Filters Panel */}

@@ -5,11 +5,58 @@ import { apiRequest } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import type { AuthUser } from '@shared/types';
-import { CITIES, DEFAULT_CATEGORIES, ORGANIZATION_TYPES } from '@shared/constants';
+import { CITIES, DEFAULT_CATEGORIES, ORGANIZATION_TYPES, ROLE_LABELS } from '@shared/constants';
 import { Button, Card, Input, Select, Textarea } from '@/components/ui';
 
+function AlreadySignedInCard({
+  user,
+  onLogout,
+}: {
+  user: AuthUser;
+  onLogout: () => Promise<void>;
+}) {
+  const dashboardPath =
+    user.role === 'admin'
+      ? '/admin'
+      : user.role === 'organization'
+        ? '/dashboard/organization'
+        : '/dashboard/volunteer';
+  const accountName =
+    user.organization?.name || user.volunteerProfile?.displayName || user.email;
+
+  return (
+    <div className="container-page flex min-h-[calc(100vh-14rem)] items-center justify-center py-10">
+      <Card className="w-full max-w-md space-y-5 p-6 text-center sm:p-8">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-100/80 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
+          {user.role === 'organization' ? (
+            <Building2 className="h-6 w-6" />
+          ) : (
+            <User className="h-6 w-6" />
+          )}
+        </div>
+        <div>
+          <h1 className="text-2xl font-extrabold text-ink">Вы уже вошли в VolunGo</h1>
+          <p className="mt-2 text-sm text-ink-secondary">
+            Текущий аккаунт: <strong>{accountName}</strong> ({ROLE_LABELS[user.role]})
+          </p>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          <Link to={dashboardPath}>
+            <Button className="w-full" size="lg">
+              Перейти в мой кабинет
+            </Button>
+          </Link>
+          <Button variant="outline" className="w-full" onClick={() => void onLogout()}>
+            Выйти и сменить аккаунт
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 export function LoginPage() {
-  const { setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,6 +66,18 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  if (user) {
+    return (
+      <AlreadySignedInCard
+        user={user}
+        onLogout={async () => {
+          await logout();
+          notify('Вы вышли из аккаунта', 'info');
+        }}
+      />
+    );
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,7 +171,7 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
-  const { setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -133,11 +192,35 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  if (user) {
+    return (
+      <AlreadySignedInCard
+        user={user}
+        onLogout={async () => {
+          await logout();
+          notify('Вы вышли из аккаунта', 'info');
+        }}
+      />
+    );
+  }
+
   const toggleArea = (slug: string) => {
     setSelectedAreas((prev) =>
       prev.includes(slug) ? prev.filter((x) => x !== slug) : [...prev, slug],
     );
   };
+
+  if (user) {
+    return (
+      <AlreadySignedInCard
+        user={user}
+        onLogout={async () => {
+          await logout();
+          notify('Вы вышли из аккаунта — теперь можно зарегистрировать новый', 'info');
+        }}
+      />
+    );
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

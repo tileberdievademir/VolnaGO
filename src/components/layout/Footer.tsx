@@ -11,7 +11,7 @@ export function Footer() {
               <img src="/favicon.svg" alt="VolunGo" className="h-8 w-8 rounded-lg" />
               <span>
                 Volun
-                <span className="bg-gradient-to-r from-brand-600 to-violet-500 bg-clip-text text-transparent dark:from-brand-400 dark:to-violet-400">
+                <span className="bg-gradient-to-r from-brand-600 to-cyan-500 bg-clip-text text-transparent dark:from-brand-300 dark:to-cyan-400">
                   Go
                 </span>
               </span>

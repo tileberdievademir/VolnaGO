@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Clock, EyeOff, Medal, ShieldCheck, Trophy } from 'lucide-react';
+import { Award, Clock, EyeOff, Medal, ShieldCheck, Trophy, UserPlus } from 'lucide-react';
 import { apiRequest, buildQueryString } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import type { RatingEntryDTO } from '@shared/types';
@@ -80,6 +80,15 @@ export function RatingPage() {
           >
             <EyeOff className="h-4 w-4" />
             Настройки приватности
+          </Link>
+        )}
+        {user?.role === 'organization' && (
+          <Link
+            to="/dashboard/organization?tab=volunteers"
+            className="btn-tactile glass-surface inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-300/80 px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-400/35 dark:text-brand-200 dark:hover:bg-brand-500/25"
+          >
+            <UserPlus className="h-4 w-4" />
+            Пригласить волонтёров
           </Link>
         )}
       </Card>

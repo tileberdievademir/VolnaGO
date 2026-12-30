@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, CalendarCheck, Plus, Search, ShieldCheck, X } from 'lucide-react';
+import { Building2, CalendarCheck, Plus, Search, Settings, ShieldCheck, X } from 'lucide-react';
 import { apiRequest, buildQueryString } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import type { OrganizationSummaryDTO } from '@shared/types';
 import { CITIES, DEFAULT_CATEGORIES } from '@shared/constants';
 import {
@@ -16,6 +17,7 @@ import {
 import { OrganizationCard } from '@/components/OrganizationCard';
 
 export function OrganizationsPage() {
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [city, setCity] = useState('all');
   const [focusArea, setFocusArea] = useState('all');
@@ -90,12 +92,37 @@ export function OrganizationsPage() {
             </div>
           )}
 
-          <Link to="/register?type=organization">
-            <Button size="sm">
-              <Plus className="h-4 w-4" />
-              Добавить организацию
-            </Button>
-          </Link>
+          {!user ? (
+            <Link to="/register?type=organization">
+              <Button size="sm">
+                <Plus className="h-4 w-4" />
+                Зарегистрировать организацию
+              </Button>
+            </Link>
+          ) : user.role === 'organization' ? (
+            <div className="flex flex-wrap gap-2">
+              <Link to="/dashboard/organization?tab=profile">
+                <Button variant="outline" size="sm">
+                  <Settings className="h-4 w-4" />
+                  Моя организация
+                </Button>
+              </Link>
+              <Link to="/dashboard/organization?tab=create">
+                <Button size="sm">
+                  <Plus className="h-4 w-4" />
+                  Создать мероприятие
+                </Button>
+              </Link>
+            </div>
+          ) : user.role === 'admin' ? (
+            <Link to="/admin">
+              <Button size="sm">Управление организациями</Button>
+            </Link>
+          ) : (
+            <Link to="/events">
+              <Button size="sm">Найти мероприятие</Button>
+            </Link>
+          )}
         </div>
       </div>
 

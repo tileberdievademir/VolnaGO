@@ -108,13 +108,28 @@ export function OrganizationDetailPage() {
 
   return (
     <div className="container-page py-8 sm:py-12">
-      <Link
-        to="/organizations"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-ink-secondary hover:text-brand-700"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Все организации
-      </Link>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/organizations"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-ink-secondary hover:text-brand-700 dark:hover:text-brand-300"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Все организации
+        </Link>
+
+        {user?.role === 'organization' && user.organization?.id === org.id && (
+          <div className="flex flex-wrap gap-2">
+            <Link to="/dashboard/organization?tab=profile">
+              <Button variant="outline" size="sm">
+                Редактировать профиль
+              </Button>
+            </Link>
+            <Link to="/dashboard/organization?tab=create">
+              <Button size="sm">Создать мероприятие</Button>
+            </Link>
+          </div>
+        )}
+      </div>
 
       <Card className="mb-8 overflow-hidden">
         {/* Visual Cover Banner */}
@@ -242,7 +257,7 @@ export function OrganizationDetailPage() {
                     onClick={handleRevealContacts}
                   >
                     <Lock className="h-4 w-4" />
-                    Показать контакты
+                    {user ? 'Показать контакты' : 'Войти, чтобы увидеть контакты'}
                   </Button>
                 )}
               </div>
