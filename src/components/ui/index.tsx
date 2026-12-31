@@ -81,7 +81,7 @@ export function Button({
         size === 'md' && 'min-h-[44px] px-5 py-2.5 text-base',
         size === 'lg' && 'min-h-[50px] px-6 py-3 text-base',
         variant === 'primary' &&
-          'btn-sheen bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 text-white shadow-btn-brand hover:shadow-btn-brand-hover',
+          'btn-sheen bg-gradient-to-r from-brand-700 via-brand-600 to-cyan-600 text-white shadow-btn-brand hover:shadow-btn-brand-hover',
         variant === 'secondary' &&
           'bg-brand-50/90 text-brand-700 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25',
         variant === 'outline' &&
@@ -262,7 +262,7 @@ export function Badge({
 export function VerificationBadge({ status }: { status: VerificationStatus }) {
   if (status === 'verified') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-brand-600 to-indigo-500 px-2.5 py-1 text-xs font-semibold leading-none text-white shadow-xs">
+      <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-brand-600 to-cyan-600 px-2.5 py-1 text-xs font-semibold leading-none text-white shadow-xs">
         <BadgeCheck className="h-3.5 w-3.5" />
         {VERIFICATION_STATUS_LABELS.verified}
       </span>
