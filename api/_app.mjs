@@ -2012,6 +2012,11 @@ var loginSchema = z.object({
   email: z.string().trim().email("\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 email"),
   password: z.string().min(1, "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043F\u0430\u0440\u043E\u043B\u044C")
 }).strict();
+var founderAuthSchema = z.object({
+  email: z.string().trim().email("\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 email \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430").max(255),
+  password: z.string().min(8, "\u041F\u0430\u0440\u043E\u043B\u044C \u0434\u043E\u043B\u0436\u0435\u043D \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u0442\u044C \u043C\u0438\u043D\u0438\u043C\u0443\u043C 8 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432").max(128),
+  accessKey: z.string().trim().min(6, "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0441\u0435\u043A\u0440\u0435\u0442\u043D\u044B\u0439 \u043A\u043B\u044E\u0447 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044F").max(256)
+}).strict();
 var forgotPasswordSchema = z.object({
   email: z.string().trim().email("\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 email")
 }).strict();
@@ -2187,6 +2192,7 @@ var adminCategorySchema = z.object({
 }).strict();
 
 // server/services/auth.service.ts
+import crypto3 from "node:crypto";
 import { and as and3, eq as eq4, gt as gt2, isNull as isNull2, sql as sql3 } from "drizzle-orm";
 init_crypto();
 
@@ -2408,9 +2414,21 @@ async function registerUser(res, input, userAgent) {
       userId: newUser.id,
       type: "welcome",
       title: "\u0414\u043E\u0431\u0440\u043E \u043F\u043E\u0436\u0430\u043B\u043E\u0432\u0430\u0442\u044C \u0432 VolnaGO!",
-      body: input.accountType === "volunteer" ? "\u0417\u0430\u043F\u043E\u043B\u043D\u0438\u0442\u0435 \u043F\u0440\u043E\u0444\u0438\u043B\u044C \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u0430 \u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u0435\u0440\u0432\u043E\u0435 \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u0432 \u043A\u0430\u0442\u0430\u043B\u043E\u0433\u0435." : "\u0417\u0430\u043F\u043E\u043B\u043D\u0438\u0442\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0443 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438. \u0417\u0430\u044F\u0432\u043A\u0430 \u043D\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0430 \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430\u043C.",
+      body: input.accountType === "volunteer" ? "\u0417\u0430\u043F\u043E\u043B\u043D\u0438\u0442\u0435 \u043F\u0440\u043E\u0444\u0438\u043B\u044C \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u0430 \u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u0435\u0440\u0432\u043E\u0435 \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u0432 \u043A\u0430\u0442\u0430\u043B\u043E\u0433\u0435." : "\u0417\u0430\u043F\u043E\u043B\u043D\u0438\u0442\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0443 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438. \u0417\u0430\u044F\u0432\u043A\u0430 \u043D\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0430 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044E \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B.",
       link: input.accountType === "volunteer" ? "/dashboard/volunteer" : "/dashboard/organization"
     });
+    if (input.accountType === "organization") {
+      const admins = await tx.select({ id: schema_exports.users.id }).from(schema_exports.users).where(eq4(schema_exports.users.role, "admin"));
+      for (const admin of admins) {
+        await tx.insert(schema_exports.notifications).values({
+          userId: admin.id,
+          type: "org_verification_requested",
+          title: `\u041D\u043E\u0432\u0430\u044F \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u043D\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0435: \xAB${input.displayName}\xBB`,
+          body: `\u0413\u043E\u0440\u043E\u0434: ${input.city || "\u0411\u0438\u0448\u043A\u0435\u043A"}, \u0442\u0438\u043F: ${input.organizationType || "\u041D\u041A\u041E"}. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u0430\u0431\u0438\u043D\u0435\u0442 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044F \u0434\u043B\u044F \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u044F.`,
+          link: "/founder?tab=organizations"
+        });
+      }
+    }
     return newUser.id;
   });
   await createSession(res, createdUserId, userAgent);
@@ -2495,6 +2513,78 @@ async function changePassword(userId, currentPassword, newPassword) {
     throw new HttpError(400, "\u041D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u043F\u0430\u0440\u043E\u043B\u044C", "WRONG_PASSWORD");
   }
   await db.update(schema_exports.users).set({ passwordHash: hashPassword(newPassword), updatedAt: /* @__PURE__ */ new Date() }).where(eq4(schema_exports.users.id, userId));
+}
+function timingSafeMatch(input, expected) {
+  const a = Buffer.from(input, "utf-8");
+  const b = Buffer.from(expected, "utf-8");
+  if (a.length !== b.length) return false;
+  return crypto3.timingSafeEqual(a, b);
+}
+async function authenticateFounder(res, input, userAgent) {
+  const configuredKey = (process.env.FOUNDER_ACCESS_KEY || "").trim();
+  const isProd = process.env.NODE_ENV === "production";
+  if (isProd && !configuredKey) {
+    throw new HttpError(
+      503,
+      "\u0421\u0435\u043A\u0440\u0435\u0442\u043D\u044B\u0439 \u043A\u043B\u044E\u0447 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044F (FOUNDER_ACCESS_KEY) \u0435\u0449\u0451 \u043D\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D \u0432 \u043F\u0435\u0440\u0435\u043C\u0435\u043D\u043D\u044B\u0445 \u043E\u043A\u0440\u0443\u0436\u0435\u043D\u0438\u044F Vercel.",
+      "FOUNDER_KEY_NOT_CONFIGURED"
+    );
+  }
+  const effectiveKey = configuredKey || "volnago-founder-local";
+  if (!timingSafeMatch(input.accessKey.trim(), effectiveKey)) {
+    throw new HttpError(403, "\u041D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u0441\u0435\u043A\u0440\u0435\u0442\u043D\u044B\u0439 \u043A\u043B\u044E\u0447 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044F", "INVALID_FOUNDER_KEY");
+  }
+  const normalizedEmail = input.email.toLowerCase().trim();
+  const pinnedEmail = (process.env.FOUNDER_EMAIL || "").toLowerCase().trim();
+  if (pinnedEmail && normalizedEmail !== pinnedEmail) {
+    throw new HttpError(
+      403,
+      "\u0414\u043E\u0441\u0442\u0443\u043F \u0432 \u043A\u0430\u0431\u0438\u043D\u0435\u0442 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044F \u0440\u0430\u0437\u0440\u0435\u0448\u0451\u043D \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043B\u044F \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u043D\u043E\u0433\u043E email \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430",
+      "FOUNDER_EMAIL_MISMATCH"
+    );
+  }
+  const db = await getDb();
+  const existing = await db.select().from(schema_exports.users).where(eq4(schema_exports.users.email, normalizedEmail)).limit(1);
+  let founderUserId;
+  if (existing.length > 0) {
+    const user = existing[0];
+    if (!user.passwordHash || !verifyPassword(input.password, user.passwordHash)) {
+      throw new HttpError(401, "\u041D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u043F\u0430\u0440\u043E\u043B\u044C \u043E\u0442 \u044D\u0442\u043E\u0433\u043E \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430", "INVALID_CREDENTIALS");
+    }
+    if (user.isBlocked) {
+      throw new HttpError(403, "\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D", "ACCOUNT_BLOCKED");
+    }
+    founderUserId = user.id;
+    if (user.role !== "admin") {
+      await db.update(schema_exports.users).set({ role: "admin", updatedAt: /* @__PURE__ */ new Date() }).where(eq4(schema_exports.users.id, user.id));
+    }
+    await db.insert(schema_exports.adminAuditLogs).values({
+      adminUserId: founderUserId,
+      action: "founder_console_login",
+      entityType: "user",
+      entityId: founderUserId,
+      metadata: { upgradedToAdmin: user.role !== "admin" }
+    });
+  } else {
+    const [created] = await db.insert(schema_exports.users).values({
+      email: normalizedEmail,
+      passwordHash: hashPassword(input.password),
+      role: "admin",
+      isDemo: false
+    }).returning({ id: schema_exports.users.id });
+    founderUserId = created.id;
+    await db.insert(schema_exports.adminAuditLogs).values({
+      adminUserId: founderUserId,
+      action: "founder_account_created",
+      entityType: "user",
+      entityId: founderUserId,
+      metadata: { email: normalizedEmail }
+    });
+  }
+  await createSession(res, founderUserId, userAgent);
+  const authUser = await getAuthUserById(founderUserId);
+  if (!authUser) throw new HttpError(500, "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043F\u0440\u043E\u0444\u0438\u043B\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044F");
+  return authUser;
 }
 
 // server/services/events.service.ts
@@ -5045,6 +5135,11 @@ async function getAdminOverview() {
       slug: o.slug,
       city: o.city,
       organizationType: o.organizationType,
+      description: o.description,
+      mission: o.mission,
+      website: o.website,
+      contactEmail: o.contactEmail,
+      contactPhone: o.contactPhone,
       verificationStatus: o.verificationStatus,
       verificationNote: o.verificationNote,
       isDemo: o.isDemo,
@@ -5094,6 +5189,10 @@ async function getAdminOverview() {
       })
     ),
     categories: catsList,
+    founderSecurity: {
+      hasCustomAccessKey: Boolean((process.env.FOUNDER_ACCESS_KEY || "").trim()),
+      hasPinnedFounderEmail: Boolean((process.env.FOUNDER_EMAIL || "").trim())
+    },
     auditLogs: auditList.map(
       (a) => ({
         id: a.log.id,
@@ -5284,6 +5383,12 @@ async function handleApiRequest(req, res) {
       enforceRateLimit(`auth:login:${ip}`, { limit: 40, windowMs: 15 * 60 * 1e3 });
       const body = loginSchema.parse(await readJsonBody(req));
       const user = await loginUser(res, body, req.headers["user-agent"]);
+      return sendJson(res, 200, { user });
+    }
+    if (method === "POST" && pathname === "/api/founder/authenticate") {
+      enforceRateLimit(`founder:auth:${ip}`, { limit: 8, windowMs: 15 * 60 * 1e3 });
+      const body = founderAuthSchema.parse(await readJsonBody(req));
+      const user = await authenticateFounder(res, body, req.headers["user-agent"]);
       return sendJson(res, 200, { user });
     }
     if (method === "POST" && pathname === "/api/auth/logout") {

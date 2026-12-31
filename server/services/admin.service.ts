@@ -196,6 +196,11 @@ export async function getAdminOverview() {
       slug: o.slug,
       city: o.city,
       organizationType: o.organizationType,
+      description: o.description,
+      mission: o.mission,
+      website: o.website,
+      contactEmail: o.contactEmail,
+      contactPhone: o.contactPhone,
       verificationStatus: o.verificationStatus as VerificationStatus,
       verificationNote: o.verificationNote,
       isDemo: o.isDemo,
@@ -245,6 +250,10 @@ export async function getAdminOverview() {
       }),
     ),
     categories: catsList,
+    founderSecurity: {
+      hasCustomAccessKey: Boolean((process.env.FOUNDER_ACCESS_KEY || '').trim()),
+      hasPinnedFounderEmail: Boolean((process.env.FOUNDER_EMAIL || '').trim()),
+    },
     auditLogs: auditList.map(
       (a): AdminAuditLogDTO => ({
         id: a.log.id,

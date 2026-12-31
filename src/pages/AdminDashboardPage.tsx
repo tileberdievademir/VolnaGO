@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Activity,
   Ban,
   Building2,
   Calendar,
   CheckCircle2,
+  Crown,
+  ExternalLink,
   Flag,
   FolderKanban,
+  Globe,
+  Mail,
   MessageSquare,
+  Phone,
   Shield,
+  ShieldCheck,
   Users,
   XCircle,
 } from 'lucide-react';
@@ -60,6 +67,11 @@ interface AdminOverviewData {
     slug: string;
     city: string;
     organizationType: string;
+    description?: string;
+    mission?: string;
+    website?: string | null;
+    contactEmail?: string | null;
+    contactPhone?: string | null;
     verificationStatus: VerificationStatus;
     verificationNote: string | null;
     isDemo: boolean;
@@ -79,6 +91,10 @@ interface AdminOverviewData {
   reviews: ReviewDTO[];
   reports: ReportDTO[];
   categories: CategoryDTO[];
+  founderSecurity?: {
+    hasCustomAccessKey: boolean;
+    hasPinnedFounderEmail: boolean;
+  };
   auditLogs: AdminAuditLogDTO[];
 }
 
@@ -105,10 +121,24 @@ const TABS: Array<{ key: AdminTab; label: string; icon: typeof Shield }> = [
 
 export function AdminDashboardPage() {
   const { notify } = useToast();
-  const [tab, setTab] = useState<AdminTab>('organizations');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab') as AdminTab | null;
+  const [tab, setTabState] = useState<AdminTab>(
+    requestedTab && TABS.some((t) => t.key === requestedTab) ? requestedTab : 'organizations',
+  );
+  const [orgFilter, setOrgFilter] = useState<'all' | VerificationStatus>('all');
+  const [orgNotes, setOrgNotes] = useState<Record<string, string>>({});
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const setTab = useCallback(
+    (next: AdminTab) => {
+      setTabState(next);
+      setSearchParams(next === 'organizations' ? {} : { tab: next }, { replace: true });
+    },
+    [setSearchParams],
+  );
 
   // New category form
   const [catSlug, setCatSlug] = useState('');
@@ -137,9 +167,13 @@ export function AdminDashboardPage() {
     try {
       await apiRequest(`/api/admin/organizations/${orgId}/verify`, {
         method: 'POST',
-        body: { verificationStatus: status, verificationNote: '' },
+        body: { verificationStatus: status, verificationNote: (orgNotes[orgId] || '').trim() },
       });
-      notify(`Статус организации обновлён: ${status}`);
+      notify(
+        status === 'verified'
+          ? 'Организация подтверждена! Теперь на ней отображается бейдж «Проверено».'
+          : 'Организация отклонена',
+      );
       await load();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Ошибка обновления организации', 'error');
@@ -221,11 +255,44 @@ export function AdminDashboardPage() {
     }
   };
 
+  const pendingOrgsCount =
+    data?.organizations.filter((o) => o.verificationStatus === 'pending').length ?? 0;
+  const openReportsCount =
+    data?.reports.filter((r) => r.status === 'open' || r.status === 'in_review').length ?? 0;
+  const filteredOrgs = (data?.organizations || []).filter((o) =>
+    orgFilter === 'all' ? true : o.verificationStatus === orgFilter,
+  );
+
   return (
     <div className="container-page py-8 sm:py-10">
-      <div className="mb-6">
-        <p className="text-sm font-semibold text-brand-700">Администрирование VolnaGO</p>
-        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">Административная панель</h1>
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-accent-400/50 bg-accent-50/90 px-3 py-1 text-xs font-bold text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/20 dark:text-amber-200">
+            <Crown className="h-3.5 w-3.5" />
+            Эксклюзивный доступ владельца
+          </div>
+          <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
+            Кабинет создателя VolnaGO
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Верификация организаций, модерация платформы и журнал всех действий
+          </p>
+        </div>
+
+        {data?.founderSecurity && (
+          <div className="glass-surface inline-flex items-center gap-2 rounded-xl border border-surface-border px-3.5 py-2 text-xs font-semibold text-ink-secondary">
+            <ShieldCheck
+              className={`h-4 w-4 ${
+                data.founderSecurity.hasCustomAccessKey ? 'text-brand-600' : 'text-amber-500'
+              }`}
+            />
+            <span>
+              {data.founderSecurity.hasCustomAccessKey
+                ? 'Ключ FOUNDER_ACCESS_KEY активен'
+                : 'Локальный ключ (задайте FOUNDER_ACCESS_KEY на Vercel)'}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="mb-6 flex max-w-full gap-1.5 overflow-x-auto pb-2">
@@ -234,14 +301,32 @@ export function AdminDashboardPage() {
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
-            className={`flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+            className={`btn-tactile flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
               tab === t.key
-                ? 'bg-brand-600 text-white'
-                : 'bg-surface-muted text-ink-secondary hover:bg-slate-200/70'
+                ? 'bg-brand-600 text-white shadow-btn-brand'
+                : 'glass-surface border border-surface-border text-ink-secondary hover:text-ink'
             }`}
           >
             <t.icon className="h-4 w-4" />
-            {t.label}
+            <span>{t.label}</span>
+            {t.key === 'organizations' && pendingOrgsCount > 0 && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                  tab === t.key ? 'bg-white text-brand-700' : 'bg-accent-500 text-white'
+                }`}
+              >
+                {pendingOrgsCount}
+              </span>
+            )}
+            {t.key === 'reports' && openReportsCount > 0 && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                  tab === t.key ? 'bg-white text-brand-700' : 'bg-red-500 text-white'
+                }`}
+              >
+                {openReportsCount}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -282,40 +367,134 @@ export function AdminDashboardPage() {
           )}
 
           {tab === 'organizations' && (
-            <div className="space-y-3">
-              {data.organizations.map((org) => (
-                <Card key={org.id} className="p-5">
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-ink">{org.name}</span>
-                        <VerificationBadge status={org.verificationStatus} />
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { key: 'all', label: `Все (${data.organizations.length})` },
+                    { key: 'pending', label: `Ждут проверки (${pendingOrgsCount})` },
+                    {
+                      key: 'verified',
+                      label: `Проверенные (${data.organizations.filter((o) => o.verificationStatus === 'verified').length})`,
+                    },
+                    {
+                      key: 'rejected',
+                      label: `Отклонённые (${data.organizations.filter((o) => o.verificationStatus === 'rejected').length})`,
+                    },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => setOrgFilter(f.key)}
+                    className={`btn-tactile min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-semibold ${
+                      orgFilter === f.key
+                        ? 'border-brand-500 bg-brand-600 text-white'
+                        : 'glass-surface border-surface-border text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {filteredOrgs.length === 0 ? (
+                <EmptyState
+                  title="Организаций в этом списке нет"
+                  description="Все заявки в выбранном статусе обработаны."
+                />
+              ) : (
+                <div className="space-y-3">
+                  {filteredOrgs.map((org) => (
+                    <Card key={org.id} className="space-y-4 p-5">
+                      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/organizations/${org.slug}`}
+                              className="inline-flex items-center gap-1.5 text-lg font-bold text-ink hover:text-brand-600 dark:hover:text-brand-300"
+                            >
+                              {org.name}
+                              <ExternalLink className="h-3.5 w-3.5 opacity-60" />
+                            </Link>
+                            <VerificationBadge status={org.verificationStatus} />
+                          </div>
+                          <p className="text-xs text-ink-muted">
+                            {org.organizationType} • {org.city} • Регистрация:{' '}
+                            {formatDateTime(org.createdAt)}
+                          </p>
+                          {org.description && (
+                            <p className="max-w-2xl text-sm text-ink-secondary">
+                              {org.description}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-ink-secondary">
+                            {org.contactEmail && (
+                              <span className="inline-flex items-center gap-1">
+                                <Mail className="h-3.5 w-3.5 text-brand-500" />
+                                {org.contactEmail}
+                              </span>
+                            )}
+                            {org.contactPhone && (
+                              <span className="inline-flex items-center gap-1">
+                                <Phone className="h-3.5 w-3.5 text-brand-500" />
+                                {org.contactPhone}
+                              </span>
+                            )}
+                            {org.website && (
+                              <a
+                                href={org.website}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline dark:text-brand-300"
+                              >
+                                <Globe className="h-3.5 w-3.5" />
+                                Сайт
+                              </a>
+                            )}
+                          </div>
+                          {org.verificationNote && (
+                            <p className="text-xs font-medium text-ink-muted">
+                              Комментарий проверки: {org.verificationNote}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                          {org.verificationStatus !== 'verified' && (
+                            <Button size="sm" onClick={() => verifyOrg(org.id, 'verified')}>
+                              <CheckCircle2 className="h-4 w-4" />
+                              Подтвердить
+                            </Button>
+                          )}
+                          {org.verificationStatus !== 'rejected' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => verifyOrg(org.id, 'rejected')}
+                            >
+                              <XCircle className="h-4 w-4" />
+                              Отклонить
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <p className="text-xs text-ink-muted">
-                        {org.organizationType} • {org.city}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {org.verificationStatus !== 'verified' && (
-                        <Button size="sm" onClick={() => verifyOrg(org.id, 'verified')}>
-                          <CheckCircle2 className="h-4 w-4" />
-                          Подтвердить
-                        </Button>
-                      )}
-                      {org.verificationStatus !== 'rejected' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => verifyOrg(org.id, 'rejected')}
-                        >
-                          <XCircle className="h-4 w-4" />
-                          Отклонить
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </Card>
-              ))}
+
+                      <div className="border-t border-surface-border pt-3">
+                        <input
+                          type="text"
+                          value={orgNotes[org.id] ?? org.verificationNote ?? ''}
+                          onChange={(e) =>
+                            setOrgNotes((prev) => ({ ...prev, [org.id]: e.target.value }))
+                          }
+                          placeholder="Комментарий создателя (необязательно, например: проверено по документам НКО)..."
+                          className="h-10 w-full rounded-xl border border-surface-border bg-white/80 px-3 text-xs text-ink placeholder:text-ink-muted focus:border-brand-500 focus:outline-none dark:bg-slate-900/75"
+                        />
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

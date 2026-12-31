@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { getDb, schema } from '../db';
@@ -180,9 +181,26 @@ export async function registerUser(
       body:
         input.accountType === 'volunteer'
           ? 'Заполните профиль волонтёра и выберите первое мероприятие в каталоге.'
-          : 'Заполните карточку организации. Заявка на проверку организации отправлена администраторам.',
+          : 'Заполните карточку организации. Заявка на проверку организации отправлена создателю платформы.',
       link: input.accountType === 'volunteer' ? '/dashboard/volunteer' : '/dashboard/organization',
     });
+
+    // Notify founder/admins immediately when a new organization registers for verification
+    if (input.accountType === 'organization') {
+      const admins = await tx
+        .select({ id: schema.users.id })
+        .from(schema.users)
+        .where(eq(schema.users.role, 'admin'));
+      for (const admin of admins) {
+        await tx.insert(schema.notifications).values({
+          userId: admin.id,
+          type: 'org_verification_requested',
+          title: `Новая организация на проверке: «${input.displayName}»`,
+          body: `Город: ${input.city || 'Бишкек'}, тип: ${input.organizationType || 'НКО'}. Откройте кабинет создателя для подтверждения.`,
+          link: '/founder?tab=organizations',
+        });
+      }
+    }
 
     return newUser.id;
   });
@@ -322,4 +340,99 @@ export async function changePassword(
     .update(schema.users)
     .set({ passwordHash: hashPassword(newPassword), updatedAt: new Date() })
     .where(eq(schema.users.id, userId));
+}
+
+function timingSafeMatch(input: string, expected: string): boolean {
+  const a = Buffer.from(input, 'utf-8');
+  const b = Buffer.from(expected, 'utf-8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+export async function authenticateFounder(
+  res: ServerResponse,
+  input: { email: string; password: string; accessKey: string },
+  userAgent?: string,
+): Promise<AuthUser> {
+  const configuredKey = (process.env.FOUNDER_ACCESS_KEY || '').trim();
+  const isProd = process.env.NODE_ENV === 'production';
+
+  if (isProd && !configuredKey) {
+    throw new HttpError(
+      503,
+      'Секретный ключ создателя (FOUNDER_ACCESS_KEY) ещё не настроен в переменных окружения Vercel.',
+      'FOUNDER_KEY_NOT_CONFIGURED',
+    );
+  }
+
+  const effectiveKey = configuredKey || 'volnago-founder-local';
+  if (!timingSafeMatch(input.accessKey.trim(), effectiveKey)) {
+    throw new HttpError(403, 'Неверный секретный ключ создателя', 'INVALID_FOUNDER_KEY');
+  }
+
+  const normalizedEmail = input.email.toLowerCase().trim();
+  const pinnedEmail = (process.env.FOUNDER_EMAIL || '').toLowerCase().trim();
+  if (pinnedEmail && normalizedEmail !== pinnedEmail) {
+    throw new HttpError(
+      403,
+      'Доступ в кабинет создателя разрешён только для привязанного email владельца',
+      'FOUNDER_EMAIL_MISMATCH',
+    );
+  }
+
+  const db = await getDb();
+  const existing = await db
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.email, normalizedEmail))
+    .limit(1);
+
+  let founderUserId: string;
+
+  if (existing.length > 0) {
+    const user = existing[0];
+    if (!user.passwordHash || !verifyPassword(input.password, user.passwordHash)) {
+      throw new HttpError(401, 'Неверный пароль от этого аккаунта', 'INVALID_CREDENTIALS');
+    }
+    if (user.isBlocked) {
+      throw new HttpError(403, 'Аккаунт заблокирован', 'ACCOUNT_BLOCKED');
+    }
+    founderUserId = user.id;
+    if (user.role !== 'admin') {
+      await db
+        .update(schema.users)
+        .set({ role: 'admin', updatedAt: new Date() })
+        .where(eq(schema.users.id, user.id));
+    }
+    await db.insert(schema.adminAuditLogs).values({
+      adminUserId: founderUserId,
+      action: 'founder_console_login',
+      entityType: 'user',
+      entityId: founderUserId,
+      metadata: { upgradedToAdmin: user.role !== 'admin' },
+    });
+  } else {
+    const [created] = await db
+      .insert(schema.users)
+      .values({
+        email: normalizedEmail,
+        passwordHash: hashPassword(input.password),
+        role: 'admin',
+        isDemo: false,
+      })
+      .returning({ id: schema.users.id });
+    founderUserId = created.id;
+    await db.insert(schema.adminAuditLogs).values({
+      adminUserId: founderUserId,
+      action: 'founder_account_created',
+      entityType: 'user',
+      entityId: founderUserId,
+      metadata: { email: normalizedEmail },
+    });
+  }
+
+  await createSession(res, founderUserId, userAgent);
+  const authUser = await getAuthUserById(founderUserId);
+  if (!authUser) throw new HttpError(500, 'Не удалось загрузить профиль создателя');
+  return authUser;
 }

@@ -23,7 +23,7 @@ export function Navbar() {
 
   const dashboardPath =
     user?.role === 'admin'
-      ? '/admin'
+      ? '/founder'
       : user?.role === 'organization'
         ? '/dashboard/organization'
         : '/dashboard/volunteer';
@@ -113,7 +113,7 @@ export function Navbar() {
                   ) : (
                     <LayoutDashboard className="h-4 w-4" />
                   )}
-                  {user.role === 'admin' ? 'Админ-панель' : 'Кабинет'}
+                  {user.role === 'admin' ? 'Кабинет создателя' : 'Кабинет'}
                 </Button>
               </Link>
               <Button variant="ghost" size="sm" onClick={handleLogout} aria-label="Выйти">

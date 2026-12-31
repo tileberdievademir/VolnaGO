@@ -19,6 +19,7 @@ import {
   createReportSchema,
   createReviewSchema,
   forgotPasswordSchema,
+  founderAuthSchema,
   joinWaitlistSchema,
   loginSchema,
   registerSchema,
@@ -32,6 +33,7 @@ import {
   updateVolunteerProfileSchema,
 } from './validation/schemas';
 import {
+  authenticateFounder,
   changePassword,
   getAuthUserById,
   loginUser,
@@ -165,6 +167,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       enforceRateLimit(`auth:login:${ip}`, { limit: 40, windowMs: 15 * 60 * 1000 });
       const body = loginSchema.parse(await readJsonBody(req));
       const user = await loginUser(res, body, req.headers['user-agent']);
+      return sendJson(res, 200, { user });
+    }
+
+    if (method === 'POST' && pathname === '/api/founder/authenticate') {
+      enforceRateLimit(`founder:auth:${ip}`, { limit: 8, windowMs: 15 * 60 * 1000 });
+      const body = founderAuthSchema.parse(await readJsonBody(req));
+      const user = await authenticateFounder(res, body, req.headers['user-agent']);
       return sendJson(res, 200, { user });
     }
 

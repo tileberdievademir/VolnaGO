@@ -143,6 +143,14 @@ export const loginSchema = z
   })
   .strict();
 
+export const founderAuthSchema = z
+  .object({
+    email: z.string().trim().email('Введите корректный email владельца').max(255),
+    password: z.string().min(8, 'Пароль должен содержать минимум 8 символов').max(128),
+    accessKey: z.string().trim().min(6, 'Введите секретный ключ создателя').max(256),
+  })
+  .strict();
+
 export const forgotPasswordSchema = z
   .object({
     email: z.string().trim().email('Введите корректный email'),

@@ -17,7 +17,7 @@ function AlreadySignedInCard({
 }) {
   const dashboardPath =
     user.role === 'admin'
-      ? '/admin'
+      ? '/founder'
       : user.role === 'organization'
         ? '/dashboard/organization'
         : '/dashboard/volunteer';
@@ -93,7 +93,7 @@ export function LoginPage() {
       if (from) {
         navigate(from, { replace: true });
       } else if (res.user.role === 'admin') {
-        navigate('/admin', { replace: true });
+        navigate('/founder', { replace: true });
       } else if (res.user.role === 'organization') {
         navigate('/dashboard/organization', { replace: true });
       } else {

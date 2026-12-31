@@ -337,5 +337,40 @@ describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup
           a.eventId === inviteEventId && a.status === 'accepted',
       ),
     ).toBe(true);
+
+    // 8. Exclusive Founder Console authentication (wrong key -> 403, valid key -> admin session + verify org)
+    process.env.FOUNDER_ACCESS_KEY = 'secret-founder-smoke-key-2026';
+    const badFounder = await api('/api/founder/authenticate', {
+      method: 'POST',
+      body: {
+        email: `founder-${suffix}@volnago.kg`,
+        password: 'FounderPassword123!',
+        accessKey: 'wrong-key-attempt',
+      },
+    });
+    expect(badFounder.status).toBe(403);
+
+    const okFounder = await api('/api/founder/authenticate', {
+      method: 'POST',
+      body: {
+        email: `founder-${suffix}@volnago.kg`,
+        password: 'FounderPassword123!',
+        accessKey: 'secret-founder-smoke-key-2026',
+      },
+    });
+    expect(okFounder.status).toBe(200);
+    expect(okFounder.data.user.role).toBe('admin');
+    createdUserIds.push(okFounder.data.user.id);
+    const founderCookie = okFounder.cookie;
+
+    const verifyOrgRes = await api(
+      `/api/admin/organizations/${orgReg.data.user.organization.id}/verify`,
+      {
+        method: 'POST',
+        cookie: founderCookie,
+        body: { verificationStatus: 'verified', verificationNote: 'Проверено создателем' },
+      },
+    );
+    expect(verifyOrgRes.status).toBe(200);
   });
 });

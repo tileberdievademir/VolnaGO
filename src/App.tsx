@@ -18,7 +18,7 @@ import {
 } from '@/pages/AuthPages';
 import { VolunteerDashboardPage } from '@/pages/VolunteerDashboardPage';
 import { OrganizationDashboardPage } from '@/pages/OrganizationDashboardPage';
-import { AdminDashboardPage } from '@/pages/AdminDashboardPage';
+import { FounderPortalPage } from '@/pages/FounderPortalPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { CertificatePage } from '@/pages/CertificatePage';
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
@@ -78,14 +78,8 @@ export function App() {
                   }
                 />
 
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin']}>
-                      <AdminDashboardPage />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/founder" element={<FounderPortalPage />} />
+                <Route path="/admin" element={<FounderPortalPage />} />
 
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
