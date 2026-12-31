@@ -33,23 +33,14 @@ export function generateCertificateCode(): string {
   return `VG-${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
 }
 
-export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
-  const report: SeedReport = {
-    categoriesInserted: 0,
-    usersInserted: 0,
-    organizationsInserted: 0,
-    eventsInserted: 0,
-    applicationsInserted: 0,
-    hoursInserted: 0,
-    updatedMetadata: 0,
-    skipped: 0,
-  };
+export async function ensureBaseData(db: VolungoDb): Promise<{ categoriesInserted: number }> {
+  let categoriesInserted = 0;
 
-  // 1. Categories
+  // 1. Reference volunteering categories (required for filters and event creation)
   for (let i = 0; i < DEFAULT_CATEGORIES.length; i++) {
     const cat = DEFAULT_CATEGORIES[i];
     const existing = await db
-      .select()
+      .select({ id: schema.categories.id })
       .from(schema.categories)
       .where(eq(schema.categories.slug, cat.slug))
       .limit(1);
@@ -62,13 +53,11 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
         sortOrder: i + 1,
         isActive: true,
       });
-      report.categoriesInserted++;
-    } else {
-      report.skipped++;
+      categoriesInserted++;
     }
   }
 
-  // 2. System settings
+  // 2. Platform system settings
   const defaultSettings = [
     {
       key: 'platform_region',
@@ -92,6 +81,26 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
       .values(s)
       .onConflictDoNothing({ target: schema.systemSettings.key });
   }
+
+  return { categoriesInserted };
+}
+
+export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
+  const report: SeedReport = {
+    categoriesInserted: 0,
+    usersInserted: 0,
+    organizationsInserted: 0,
+    eventsInserted: 0,
+    applicationsInserted: 0,
+    hoursInserted: 0,
+    updatedMetadata: 0,
+    skipped: 0,
+  };
+
+  // 1. Categories & system settings
+  const base = await ensureBaseData(db);
+  report.categoriesInserted = base.categoriesInserted;
+  report.skipped += DEFAULT_CATEGORIES.length - base.categoriesInserted;
 
   const ensureUser = async (
     email: string,

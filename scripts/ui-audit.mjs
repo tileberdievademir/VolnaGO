@@ -103,17 +103,6 @@ async function auditRoute(page, route, viewportLabel) {
   }
 }
 
-async function login(page, email, password) {
-  await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
-  await page.fill('input[type="email"]', email);
-  await page.fill('input[type="password"]', password);
-  await Promise.all([
-    page.waitForURL(/\/dashboard\//, { timeout: 15000 }),
-    page.click('button[type="submit"]'),
-  ]);
-  await page.waitForTimeout(400);
-}
-
 async function main() {
   const executablePath = findBrowserExecutable();
   if (!executablePath) {
@@ -136,11 +125,14 @@ async function main() {
     const publicRoutes = [
       '/',
       '/events',
-      '/events/posadka-derevev-botanicheskii-sad',
       '/organizations',
-      '/organizations/zelenyi-bishkek',
       '/rating',
       '/verify',
+      '/login',
+      '/register',
+      '/founder',
+      '/privacy',
+      '/terms',
     ];
 
     for (const vp of viewports) {
@@ -150,16 +142,6 @@ async function main() {
       for (const route of publicRoutes) {
         results.push(await auditRoute(page, route, vp.label));
       }
-
-      // Volunteer dashboard check
-      await login(page, 'aigerim.demo@volungo.kg', 'VolunteerDemo2026!');
-      results.push(await auditRoute(page, '/dashboard/volunteer', vp.label));
-      results.push(await auditRoute(page, '/dashboard/volunteer?tab=hours', vp.label));
-
-      // Organization dashboard check
-      await ctx.clearCookies();
-      await login(page, 'ecobishkek.demo@volungo.kg', 'OrgDemo2026!');
-      results.push(await auditRoute(page, '/dashboard/organization', vp.label));
 
       await ctx.close();
     }

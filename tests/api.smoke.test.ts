@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { inArray } from 'drizzle-orm';
 import { handleApiRequest } from '../server/app';
 import { getDb, resetTestDb, schema } from '../server/db';
-import { seedDatabase } from '../server/db/seed-runner';
+import { ensureBaseData } from '../server/db/seed-runner';
 import { clearRateLimits } from '../server/utils/rateLimit';
 
 let server: http.Server;
@@ -37,7 +37,7 @@ beforeAll(async () => {
   clearRateLimits();
   await resetTestDb();
   const db = await getDb();
-  await seedDatabase(db);
+  await ensureBaseData(db);
 
   server = http.createServer((req, res) => {
     void handleApiRequest(req, res);
@@ -69,7 +69,13 @@ describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup
 
     const stats = await api('/api/public/stats');
     expect(stats.status).toBe(200);
-    expect(stats.data.eventsCount).toBeGreaterThan(0);
+    expect(stats.data.includesDemoData).toBe(false);
+    expect(stats.data.eventsCount).toBe(0);
+    expect(stats.data.organizationsCount).toBe(0);
+
+    const cats = await api('/api/categories');
+    expect(cats.status).toBe(200);
+    expect(cats.data.categories.length).toBeGreaterThanOrEqual(11);
 
     // 2. Register temporary smoke organization & volunteer
     const suffix = Date.now();

@@ -7,6 +7,7 @@ import type { RatingEntryDTO } from '@shared/types';
 import { CITIES } from '@shared/constants';
 import { formatHours } from '@/lib/format';
 import {
+  Button,
   Card,
   DashboardSkeleton,
   EmptyState,
@@ -101,6 +102,17 @@ export function RatingPage() {
         <EmptyState
           title="В рейтинге пока нет записей"
           description="Как только организации подтвердят участие волонтёров, здесь появятся лидеры по подтверждённым часам."
+          action={
+            !user ? (
+              <Link to="/register">
+                <Button>Стать волонтёром</Button>
+              </Link>
+            ) : user.role === 'volunteer' ? (
+              <Link to="/events">
+                <Button>Найти мероприятие</Button>
+              </Link>
+            ) : undefined
+          }
         />
       ) : (
         <Card className="overflow-hidden">

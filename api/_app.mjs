@@ -549,6 +549,7 @@ var init_crypto = __esm({
 // server/db/seed-runner.ts
 var seed_runner_exports = {};
 __export(seed_runner_exports, {
+  ensureBaseData: () => ensureBaseData,
   generateCertificateCode: () => generateCertificateCode,
   seedDatabase: () => seedDatabase
 });
@@ -569,20 +570,11 @@ function generateCertificateCode() {
   }
   return `VG-${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
 }
-async function seedDatabase(db) {
-  const report = {
-    categoriesInserted: 0,
-    usersInserted: 0,
-    organizationsInserted: 0,
-    eventsInserted: 0,
-    applicationsInserted: 0,
-    hoursInserted: 0,
-    updatedMetadata: 0,
-    skipped: 0
-  };
+async function ensureBaseData(db) {
+  let categoriesInserted = 0;
   for (let i = 0; i < DEFAULT_CATEGORIES.length; i++) {
     const cat = DEFAULT_CATEGORIES[i];
-    const existing = await db.select().from(categories).where(eq(categories.slug, cat.slug)).limit(1);
+    const existing = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, cat.slug)).limit(1);
     if (existing.length === 0) {
       await db.insert(categories).values({
         slug: cat.slug,
@@ -592,9 +584,7 @@ async function seedDatabase(db) {
         sortOrder: i + 1,
         isActive: true
       });
-      report.categoriesInserted++;
-    } else {
-      report.skipped++;
+      categoriesInserted++;
     }
   }
   const defaultSettings = [
@@ -617,6 +607,22 @@ async function seedDatabase(db) {
   for (const s of defaultSettings) {
     await db.insert(systemSettings).values(s).onConflictDoNothing({ target: systemSettings.key });
   }
+  return { categoriesInserted };
+}
+async function seedDatabase(db) {
+  const report = {
+    categoriesInserted: 0,
+    usersInserted: 0,
+    organizationsInserted: 0,
+    eventsInserted: 0,
+    applicationsInserted: 0,
+    hoursInserted: 0,
+    updatedMetadata: 0,
+    skipped: 0
+  };
+  const base = await ensureBaseData(db);
+  report.categoriesInserted = base.categoriesInserted;
+  report.skipped += DEFAULT_CATEGORIES.length - base.categoriesInserted;
   const ensureUser = async (email, password, role, isDemo = true) => {
     const found = await db.select().from(users).where(eq(users.email, email)).limit(1);
     if (found.length > 0) {
@@ -1618,20 +1624,18 @@ async function getDb() {
       );
       let needsMigration = !check2.rows[0]?.events_tbl || !check2.rows[0]?.inv_tbl;
       if (!needsMigration && check2.rows[0]?.settings_tbl) {
-        const m04 = await pool.query(
-          `SELECT "key" FROM "system_settings" WHERE "key" = 'migration_0004_volnago' LIMIT 1`
+        const m05 = await pool.query(
+          `SELECT "key" FROM "system_settings" WHERE "key" = 'migration_0005_purge_demo_data' LIMIT 1`
         );
-        if (m04.rows.length === 0) needsMigration = true;
+        if (m05.rows.length === 0) needsMigration = true;
       }
       if (needsMigration) {
-        console.log("[VolnaGO DB] \u041F\u0440\u0438\u043C\u0435\u043D\u044F\u044E \u043D\u0435\u0434\u043E\u0441\u0442\u0430\u044E\u0449\u0438\u0435 SQL-\u043C\u0438\u0433\u0440\u0430\u0446\u0438\u0438 Neon...");
+        console.log("[VolnaGO DB] \u041F\u0440\u0438\u043C\u0435\u043D\u044F\u044E SQL-\u043C\u0438\u0433\u0440\u0430\u0446\u0438\u0438 Neon \u0438 \u0431\u0430\u0437\u043E\u0432\u044B\u0435 \u0441\u043F\u0440\u0430\u0432\u043E\u0447\u043D\u0438\u043A\u0438...");
         for (const mig of readMigrationFiles()) {
           await pool.query(mig.sql);
         }
-        if (!check2.rows[0]?.events_tbl && process.env.DISABLE_AUTO_SEED !== "true") {
-          const { seedDatabase: seedDatabase2 } = await Promise.resolve().then(() => (init_seed_runner(), seed_runner_exports));
-          await seedDatabase2(db2);
-        }
+        const { ensureBaseData: ensureBaseData3 } = await Promise.resolve().then(() => (init_seed_runner(), seed_runner_exports));
+        await ensureBaseData3(db2);
       }
       cachedDb = db2;
       return cachedDb;
@@ -1652,10 +1656,8 @@ async function getDb() {
     }
     const db = drizzlePglite(client, { schema: schema_exports });
     cachedDb = db;
-    if (process.env.NODE_ENV !== "test" && process.env.DISABLE_AUTO_SEED !== "true") {
-      const { seedDatabase: seedDatabase2 } = await Promise.resolve().then(() => (init_seed_runner(), seed_runner_exports));
-      await seedDatabase2(db);
-    }
+    const { ensureBaseData: ensureBaseData2 } = await Promise.resolve().then(() => (init_seed_runner(), seed_runner_exports));
+    await ensureBaseData2(db);
     return db;
   })();
   try {
@@ -5091,9 +5093,9 @@ async function logAdminAction(adminUserId, action, entityType, entityId, metadat
 async function getPlatformStats() {
   const db = await getDb();
   const [volAll, volDemo, orgAll, orgDemo, evAll, evDemo, hrAll, hrDemo] = await Promise.all([
-    db.select({ c: sql10`count(*)::int` }).from(schema_exports.users).where(eq12(schema_exports.users.role, "volunteer")),
+    db.select({ c: sql10`count(*)::int` }).from(schema_exports.users).where(sql10`${schema_exports.users.role} = 'volunteer' AND ${schema_exports.users.isBlocked} = false`),
     db.select({ c: sql10`count(*)::int` }).from(schema_exports.users).where(sql10`${schema_exports.users.role} = 'volunteer' AND ${schema_exports.users.isDemo} = true`),
-    db.select({ c: sql10`count(*)::int` }).from(schema_exports.organizations),
+    db.select({ c: sql10`count(*)::int` }).from(schema_exports.organizations).where(eq12(schema_exports.organizations.verificationStatus, "verified")),
     db.select({ c: sql10`count(*)::int` }).from(schema_exports.organizations).where(eq12(schema_exports.organizations.isDemo, true)),
     db.select({ c: sql10`count(*)::int` }).from(schema_exports.events).where(sql10`${schema_exports.events.status} IN ('published', 'completed')`),
     db.select({ c: sql10`count(*)::int` }).from(schema_exports.events).where(sql10`${schema_exports.events.status} IN ('published', 'completed') AND ${schema_exports.events.isDemo} = true`),

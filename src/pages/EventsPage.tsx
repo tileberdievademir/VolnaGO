@@ -673,13 +673,25 @@ export function EventsPage() {
         <ErrorState message={error} onRetry={fetchEvents} />
       ) : !data || data.items.length === 0 ? (
         <EmptyState
-          title="Мероприятия не найдены"
-          description="По выбранным параметрам пока нет подходящих мероприятий. Попробуйте ослабить фильтры."
+          title={hasFilters ? 'Мероприятия не найдены' : 'Пока нет опубликованных мероприятий'}
+          description={
+            hasFilters
+              ? 'По выбранным параметрам пока нет подходящих мероприятий. Попробуйте ослабить фильтры.'
+              : 'Организации и инициативы скоро опубликуют здесь первые волонтёрские акции. Вы можете стать первыми!'
+          }
           action={
             hasFilters ? (
               <Button variant="outline" onClick={resetFilters}>
                 Сбросить все фильтры
               </Button>
+            ) : user?.role === 'organization' ? (
+              <Link to="/dashboard/organization?tab=create">
+                <Button>Создать первое мероприятие</Button>
+              </Link>
+            ) : !user ? (
+              <Link to="/register?type=organization">
+                <Button>Зарегистрировать организацию</Button>
+              </Link>
             ) : undefined
           }
         />

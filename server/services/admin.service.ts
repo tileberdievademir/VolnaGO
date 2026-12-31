@@ -42,12 +42,15 @@ export async function getPlatformStats(): Promise<PlatformStatsDTO> {
     db
       .select({ c: sql<number>`count(*)::int` })
       .from(schema.users)
-      .where(eq(schema.users.role, 'volunteer')),
+      .where(sql`${schema.users.role} = 'volunteer' AND ${schema.users.isBlocked} = false`),
     db
       .select({ c: sql<number>`count(*)::int` })
       .from(schema.users)
       .where(sql`${schema.users.role} = 'volunteer' AND ${schema.users.isDemo} = true`),
-    db.select({ c: sql<number>`count(*)::int` }).from(schema.organizations),
+    db
+      .select({ c: sql<number>`count(*)::int` })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.verificationStatus, 'verified')),
     db
       .select({ c: sql<number>`count(*)::int` })
       .from(schema.organizations)

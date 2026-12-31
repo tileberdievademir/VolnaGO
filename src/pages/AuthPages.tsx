@@ -210,18 +210,6 @@ export function RegisterPage() {
     );
   };
 
-  if (user) {
-    return (
-      <AlreadySignedInCard
-        user={user}
-        onLogout={async () => {
-          await logout();
-          notify('Вы вышли из аккаунта — теперь можно зарегистрировать новый', 'info');
-        }}
-      />
-    );
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);

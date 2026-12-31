@@ -27,6 +27,7 @@ import { DEFAULT_CATEGORIES } from '@shared/constants';
 import {
   Button,
   Card,
+  EmptyState,
   ErrorState,
   EventCardSkeleton,
   OrgCardSkeleton,
@@ -237,9 +238,9 @@ export function HomePage() {
                 </>
               ) : user?.role === 'admin' ? (
                 <>
-                  <Link to="/admin">
+                  <Link to="/founder">
                     <Button size="lg" className="w-full sm:w-auto">
-                      Панель администратора
+                      Кабинет создателя
                       <ArrowRight className="h-5 w-5" />
                     </Button>
                   </Link>
@@ -377,6 +378,26 @@ export function HomePage() {
                 </div>
               ) : error ? (
                 <ErrorState message={error} onRetry={loadData} />
+              ) : events.length === 0 ? (
+                <EmptyState
+                  title="Мероприятия скоро появятся"
+                  description="На платформе пока нет открытых волонтёрских акций. Организации могут опубликовать первое мероприятие уже сейчас."
+                  action={
+                    user?.role === 'organization' ? (
+                      <Link to="/dashboard/organization?tab=create">
+                        <Button>Создать мероприятие</Button>
+                      </Link>
+                    ) : user?.role === 'volunteer' ? (
+                      <Link to="/dashboard/volunteer">
+                        <Button variant="outline">Заполнить профиль волонтёра</Button>
+                      </Link>
+                    ) : (
+                      <Link to="/register?type=organization">
+                        <Button>Зарегистрировать организацию</Button>
+                      </Link>
+                    )
+                  }
+                />
               ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {events.map((ev) => (
@@ -398,6 +419,26 @@ export function HomePage() {
                 </div>
               ) : error ? (
                 <ErrorState message={error} onRetry={loadData} />
+              ) : organizations.length === 0 ? (
+                <EmptyState
+                  title="Партнёрские организации подключаются"
+                  description="В каталоге отображаются только организации, прошедшие проверку. Зарегистрируйте свою НКО, фонд или инициативу, чтобы появиться здесь."
+                  action={
+                    user?.role === 'organization' ? (
+                      <Link to="/dashboard/organization?tab=profile">
+                        <Button>Перейти в кабинет организации</Button>
+                      </Link>
+                    ) : user?.role === 'admin' ? (
+                      <Link to="/founder">
+                        <Button>Открыть кабинет создателя</Button>
+                      </Link>
+                    ) : (
+                      <Link to="/register?type=organization">
+                        <Button>Стать партнёром VolnaGO</Button>
+                      </Link>
+                    )
+                  }
+                />
               ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {organizations.map((org) => (
@@ -513,12 +554,12 @@ export function HomePage() {
                         </Link>
                       </>
                     ) : user?.role === 'admin' ? (
-                      <Link to="/admin">
+                      <Link to="/founder">
                         <Button
                           size="lg"
                           className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
                         >
-                          Открыть админ-панель
+                          Открыть кабинет создателя
                         </Button>
                       </Link>
                     ) : (

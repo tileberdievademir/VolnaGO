@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { handleApiRequest } from '../server/app';
 import { getDb, resetTestDb } from '../server/db';
-import { seedDatabase } from '../server/db/seed-runner';
+import { ensureBaseData } from '../server/db/seed-runner';
 import { clearRateLimits } from '../server/utils/rateLimit';
 import { normalizeKyrgyzPhone } from '../server/utils/phone';
 import { buildGoogleCalendarUrl, buildIcsContent } from '../src/lib/calendar';
@@ -44,7 +44,7 @@ beforeAll(async () => {
   clearRateLimits();
   await resetTestDb();
   const db = await getDb();
-  await seedDatabase(db);
+  await ensureBaseData(db);
 
   server = http.createServer((request, response) => {
     void handleApiRequest(request, response);
@@ -271,13 +271,10 @@ describe('VolunGo Production Suite — Wave 1 & Wave 2 Full Verification', () =>
     expect(imgUpd.status).toBe(200);
     expect(imgUpd.data.event.imageUrl).toBe(tinyPngDataUrl);
 
-    // Starter organizations are verified and have clean slugs without -demo
-    const starterOrgs = await req('/api/organizations');
-    const ecoOrg = starterOrgs.data.organizations.find(
-      (o: { slug: string }) => o.slug === 'zelenyi-bishkek',
-    );
-    expect(ecoOrg).toBeDefined();
-    expect(ecoOrg.verificationStatus).toBe('verified');
+    // Clean production database has zero seeded demo organizations
+    const initialOrgs = await req('/api/organizations');
+    expect(initialOrgs.status).toBe(200);
+    expect(initialOrgs.data.organizations.length).toBe(0);
 
     // Invalid Kyrgyz phone rejected on server -> 400
     const badPhoneApply = await req(`/api/events/${eventId}/apply`, {
@@ -499,9 +496,14 @@ describe('VolunGo Production Suite — Wave 1 & Wave 2 Full Verification', () =>
     const noAdmin = await req('/api/admin/overview', { cookie: orgACookie });
     expect(noAdmin.status).toBe(403);
 
-    const adminLogin = await req('/api/auth/login', {
+    process.env.FOUNDER_ACCESS_KEY = 'integration-founder-key-2026';
+    const adminLogin = await req('/api/founder/authenticate', {
       method: 'POST',
-      body: { email: 'admin@volungo.kg', password: 'AdminVolunGo2026!' },
+      body: {
+        email: 'founder.integration@volnago.kg',
+        password: 'AdminVolnaGo2026!',
+        accessKey: 'integration-founder-key-2026',
+      },
     });
     expect(adminLogin.status).toBe(200);
     adminCookie = adminLogin.cookie;

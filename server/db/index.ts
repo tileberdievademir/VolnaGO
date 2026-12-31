@@ -61,7 +61,7 @@ export async function getDb(): Promise<VolungoDb> {
       const pool = new Pool({ connectionString: databaseUrl });
       const db = drizzleNeon(pool, { schema });
 
-      // On a brand-new or unmigrated Neon database, auto-apply idempotent SQL migrations and starter seed once
+      // On a brand-new or unmigrated Neon database, auto-apply idempotent SQL migrations and base reference data
       const check = await pool.query<{
         events_tbl: string | null;
         inv_tbl: string | null;
@@ -71,20 +71,18 @@ export async function getDb(): Promise<VolungoDb> {
       );
       let needsMigration = !check.rows[0]?.events_tbl || !check.rows[0]?.inv_tbl;
       if (!needsMigration && check.rows[0]?.settings_tbl) {
-        const m04 = await pool.query<{ key: string }>(
-          `SELECT "key" FROM "system_settings" WHERE "key" = 'migration_0004_volnago' LIMIT 1`,
+        const m05 = await pool.query<{ key: string }>(
+          `SELECT "key" FROM "system_settings" WHERE "key" = 'migration_0005_purge_demo_data' LIMIT 1`,
         );
-        if (m04.rows.length === 0) needsMigration = true;
+        if (m05.rows.length === 0) needsMigration = true;
       }
       if (needsMigration) {
-        console.log('[VolnaGO DB] Применяю недостающие SQL-миграции Neon...');
+        console.log('[VolnaGO DB] Применяю SQL-миграции Neon и базовые справочники...');
         for (const mig of readMigrationFiles()) {
           await pool.query(mig.sql);
         }
-        if (!check.rows[0]?.events_tbl && process.env.DISABLE_AUTO_SEED !== 'true') {
-          const { seedDatabase } = await import('./seed-runner');
-          await seedDatabase(db);
-        }
+        const { ensureBaseData } = await import('./seed-runner');
+        await ensureBaseData(db);
       }
 
       cachedDb = db;
@@ -118,11 +116,9 @@ export async function getDb(): Promise<VolungoDb> {
     const db = drizzlePglite(client, { schema }) as unknown as VolungoDb;
     cachedDb = db;
 
-    // Auto-seed / backfill in local dev so new rich fields & photos are synced cleanly
-    if (process.env.NODE_ENV !== 'test' && process.env.DISABLE_AUTO_SEED !== 'true') {
-      const { seedDatabase } = await import('./seed-runner');
-      await seedDatabase(db);
-    }
+    // Always ensure system categories & regional settings exist (NO fake demo listings/accounts)
+    const { ensureBaseData } = await import('./seed-runner');
+    await ensureBaseData(db);
 
     return db;
   })();

@@ -201,7 +201,7 @@ export function Navbar() {
               <>
                 <Link to={dashboardPath} onClick={() => setMobileOpen(false)}>
                   <Button variant="primary" className="w-full">
-                    {user.role === 'admin' ? 'Административная панель' : 'Личный кабинет'}
+                    {user.role === 'admin' ? 'Кабинет создателя' : 'Личный кабинет'}
                   </Button>
                 </Link>
                 <Link to="/notifications" onClick={() => setMobileOpen(false)}>

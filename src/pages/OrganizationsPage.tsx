@@ -111,7 +111,7 @@ export function OrganizationsPage() {
               </Link>
             </div>
           ) : user.role === 'admin' ? (
-            <Link to="/admin">
+            <Link to="/founder">
               <Button size="sm">Управление организациями</Button>
             </Link>
           ) : (
@@ -215,14 +215,30 @@ export function OrganizationsPage() {
         <ErrorState message={error} onRetry={load} />
       ) : orgs.length === 0 ? (
         <EmptyState
-          title="Организации не найдены"
-          description="Попробуйте ослабить фильтры или введите другой поисковый запрос."
+          title={hasFilters ? 'Организации не найдены' : 'Пока нет подтверждённых организаций'}
+          description={
+            hasFilters
+              ? 'Попробуйте ослабить фильтры или введите другой поисковый запрос.'
+              : 'Зарегистрируйте свою НКО, благотворительный фонд или общественную инициативу — после проверки организация появится в каталоге.'
+          }
           action={
             hasFilters ? (
               <Button variant="outline" onClick={resetFilters}>
                 Сбросить фильтры
               </Button>
-            ) : undefined
+            ) : user?.role === 'organization' ? (
+              <Link to="/dashboard/organization?tab=profile">
+                <Button>Заполнить профиль организации</Button>
+              </Link>
+            ) : user?.role === 'admin' ? (
+              <Link to="/founder">
+                <Button>Проверить заявки в кабинете создателя</Button>
+              </Link>
+            ) : (
+              <Link to="/register?type=organization">
+                <Button>Зарегистрировать организацию</Button>
+              </Link>
+            )
           }
         />
       ) : (
