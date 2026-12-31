@@ -150,7 +150,7 @@ export function HomePage() {
             alt=""
             className="h-full w-full scale-105 object-cover opacity-35 blur-md saturate-125 dark:opacity-30"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#f0f9ff]/78 via-[#f8fafc]/75 to-[#f4f8fb]/92 dark:from-[#07101c]/84 dark:via-[#0b192c]/80 dark:to-[#07101c]/94" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#f2f7f4]/80 via-[#f6f8f7]/76 to-[#f5f7f5]/92 dark:from-[#0a110e]/86 dark:via-[#101c17]/82 dark:to-[#0a110e]/94" />
         </div>
 
         <div className="container-page py-12 sm:py-16 lg:py-20">
@@ -163,7 +163,7 @@ export function HomePage() {
             <h1 className="text-3xl font-extrabold leading-[1.14] text-ink sm:text-5xl lg:text-[56px]">
               Твоя{' '}
               <span className="relative inline-block">
-                <span className="font-editorial bg-gradient-to-r from-brand-700 via-cyan-600 to-accent-600 bg-clip-text text-[1.18em] font-bold italic tracking-normal text-transparent dark:from-sky-300 dark:via-cyan-300 dark:to-amber-300">
+                <span className="font-editorial bg-gradient-to-r from-brand-800 via-brand-600 to-accent-600 bg-clip-text text-[1.18em] font-bold italic tracking-normal text-transparent dark:from-brand-200 dark:via-brand-300 dark:to-accent-400">
                   помощь меняет мир
                 </span>
                 <svg
@@ -501,14 +501,14 @@ export function HomePage() {
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-800/92 via-sky-900/88 to-slate-900/92"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-900/93 via-brand-800/90 to-stone-900/92"
                 />
                 <div className="relative z-10">
                   <CheckCircle2 className="mx-auto mb-3 h-9 w-9 text-accent-400" />
                   <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
                     Присоединяйтесь к сообществу VolnaGO
                   </h2>
-                  <p className="mx-auto mt-2.5 max-w-2xl text-base text-sky-100">
+                  <p className="mx-auto mt-2.5 max-w-2xl text-base text-brand-100">
                     Начните помогать уже на этих выходных или опубликуйте мероприятия своей
                     организации и найдите мотивированных волонтёров.
                   </p>
@@ -518,7 +518,7 @@ export function HomePage() {
                         <Link to="/dashboard/organization?tab=create">
                           <Button
                             size="lg"
-                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
+                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-brand-50 sm:w-auto"
                           >
                             Создать мероприятие
                           </Button>
@@ -538,7 +538,7 @@ export function HomePage() {
                         <Link to="/events">
                           <Button
                             size="lg"
-                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
+                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-brand-50 sm:w-auto"
                           >
                             Выбрать мероприятие
                           </Button>
@@ -557,7 +557,7 @@ export function HomePage() {
                       <Link to="/founder">
                         <Button
                           size="lg"
-                          className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
+                          className="w-full bg-white text-brand-800 shadow-lg hover:bg-brand-50 sm:w-auto"
                         >
                           Открыть кабинет создателя
                         </Button>
@@ -567,7 +567,7 @@ export function HomePage() {
                         <Link to="/register">
                           <Button
                             size="lg"
-                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-sky-50 sm:w-auto"
+                            className="w-full bg-white text-brand-800 shadow-lg hover:bg-brand-50 sm:w-auto"
                           >
                             Создать аккаунт волонтёра
                           </Button>

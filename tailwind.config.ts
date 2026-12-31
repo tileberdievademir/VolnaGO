@@ -11,27 +11,27 @@ export default {
         editorial: ['"Cormorant Garamond"', 'Georgia', 'serif'],
       },
       colors: {
-        // Issyk-Kul Deep Ocean Blue primary palette (trustworthy, humane, calm in light & dark modes)
+        // Refined Botanical Sage & Deep Pine-Jade palette (calm, editorial, never neon)
         brand: {
-          50: '#F0F9FF',
-          100: '#E0F2FE',
-          200: '#BAE6FD',
-          300: '#7DD3FC',
-          400: '#38BDF8',
-          500: '#0284C7',
-          600: '#0369A1',
-          700: '#075985',
-          800: '#0C4A6E',
-          900: '#0B3954',
-          950: '#082F49',
+          50: '#F2F7F4',
+          100: '#DFECE5',
+          200: '#C1D9CD',
+          300: '#95BFA9',
+          400: '#6AA188',
+          500: '#49866C',
+          600: '#356C56',
+          700: '#2A5745',
+          800: '#234638',
+          900: '#1D392E',
+          950: '#10211B',
         },
-        // Warm Sunlit Amber accent (kindness, energy, community warmth)
+        // Soft Champagne Gold accent (warm editorial complement to sage green)
         accent: {
-          50: '#FFFBEB',
-          100: '#FEF3C7',
-          400: '#FBBF24',
-          500: '#F59E0B',
-          600: '#D97706',
+          50: '#FBF8F1',
+          100: '#F5ECD9',
+          400: '#D8A95B',
+          500: '#C28D3E',
+          600: '#A5722B',
         },
         surface: {
           DEFAULT: 'var(--surface-card)',
@@ -47,11 +47,11 @@ export default {
         },
       },
       boxShadow: {
-        card: '0 4px 20px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05)',
-        'card-hover': '0 18px 36px -10px rgba(3, 105, 161, 0.20), 0 6px 14px -4px rgba(15, 23, 42, 0.08)',
-        'btn-brand': '0 8px 20px -6px rgba(3, 105, 161, 0.50)',
-        'btn-brand-hover': '0 12px 26px -6px rgba(2, 132, 199, 0.62)',
-        soft: '0 2px 12px rgba(15, 23, 42, 0.06)',
+        card: '0 4px 20px -4px rgba(20, 33, 28, 0.07), 0 1px 3px rgba(20, 33, 28, 0.04)',
+        'card-hover': '0 18px 36px -10px rgba(53, 108, 86, 0.18), 0 6px 14px -4px rgba(20, 33, 28, 0.07)',
+        'btn-brand': '0 8px 20px -6px rgba(53, 108, 86, 0.42)',
+        'btn-brand-hover': '0 12px 26px -6px rgba(42, 87, 69, 0.52)',
+        soft: '0 2px 12px rgba(20, 33, 28, 0.05)',
       },
       borderRadius: {
         xl: '0.9rem',

@@ -262,7 +262,7 @@ export function OrgVolunteersSection({
                           className="h-14 w-14 shrink-0 rounded-2xl border border-surface-border object-cover"
                         />
                       ) : (
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-cyan-600 font-display text-lg font-extrabold text-white shadow-sm">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 font-display text-lg font-extrabold text-white shadow-sm">
                           {getInitials(vol.displayName)}
                         </div>
                       )}

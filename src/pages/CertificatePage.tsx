@@ -93,8 +93,8 @@ export function CertificatePage() {
 
       {/* Printable Official VolnaGO Confirmation Document */}
       <Card className="print-certificate-sheet relative overflow-hidden border-2 border-brand-200 bg-white p-6 shadow-card-hover dark:border-brand-500/35 dark:bg-slate-900/95 print:!border-brand-200 print:!bg-white print:!text-slate-900 sm:p-12">
-        {/* Decorative top ocean-amber accent strip */}
-        <div className="absolute left-0 right-0 top-0 h-2 bg-gradient-to-r from-brand-600 via-cyan-500 to-accent-400" />
+        {/* Decorative top botanical sage-champagne accent strip */}
+        <div className="absolute left-0 right-0 top-0 h-2 bg-gradient-to-r from-brand-700 via-brand-500 to-accent-400" />
 
         <div className="flex flex-col justify-between gap-4 border-b border-surface-border pb-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">

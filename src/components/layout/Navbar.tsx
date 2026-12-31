@@ -36,7 +36,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-surface-border bg-white/95 shadow-xs backdrop-blur-xl transition-colors duration-300 dark:bg-slate-950/95">
+    <header className="no-print sticky top-0 z-40 border-b border-surface-border bg-white/95 shadow-xs backdrop-blur-xl transition-colors duration-300 dark:bg-[#0d1612]/95">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link
           to="/"
@@ -50,7 +50,7 @@ export function Navbar() {
           />
           <span>
             Volna
-            <span className="bg-gradient-to-r from-brand-600 to-cyan-500 bg-clip-text text-transparent dark:from-brand-300 dark:to-cyan-400">
+            <span className="bg-gradient-to-r from-brand-700 to-brand-500 bg-clip-text text-transparent dark:from-brand-300 dark:to-brand-400">
               GO
             </span>
           </span>
@@ -175,7 +175,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-surface-border bg-white/95 px-4 pb-5 pt-3 shadow-xl backdrop-blur-xl lg:hidden dark:bg-slate-950/95">
+        <div className="border-t border-surface-border bg-white/95 px-4 pb-5 pt-3 shadow-xl backdrop-blur-xl lg:hidden dark:bg-[#0d1612]/95">
           <nav className="flex flex-col gap-1">
             {navLinks.map((item) => (
               <NavLink

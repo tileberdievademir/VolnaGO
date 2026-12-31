@@ -3,7 +3,7 @@ import { Mail, MapPin, ShieldCheck } from 'lucide-react';
 
 export function Footer() {
   return (
-    <footer className="no-print border-t border-surface-border bg-white/65 backdrop-blur-md transition-colors duration-300 dark:bg-slate-950/70">
+    <footer className="no-print border-t border-surface-border bg-white/65 backdrop-blur-md transition-colors duration-300 dark:bg-[#0d1612]/80">
       <div className="container-page py-12">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
@@ -11,7 +11,7 @@ export function Footer() {
               <img src="/favicon.svg" alt="VolnaGO" className="h-8 w-8 rounded-lg" />
               <span>
                 Volna
-                <span className="bg-gradient-to-r from-brand-600 to-cyan-500 bg-clip-text text-transparent dark:from-brand-300 dark:to-cyan-400">
+                <span className="bg-gradient-to-r from-brand-700 to-brand-500 bg-clip-text text-transparent dark:from-brand-300 dark:to-brand-400">
                   GO
                 </span>
               </span>

@@ -57,7 +57,7 @@ export function FounderPortalPage() {
     <div className="container-page flex min-h-[calc(100vh-14rem)] items-center justify-center py-10">
       <div className="w-full max-w-md space-y-5">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-cyan-600 text-white shadow-btn-brand">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white shadow-btn-brand">
             <ShieldCheck className="h-7 w-7" />
           </div>
           <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">

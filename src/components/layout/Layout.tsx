@@ -30,7 +30,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           alt=""
           className="h-full w-full scale-110 object-cover opacity-30 blur-2xl saturate-125 transition-opacity duration-500 dark:opacity-20"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#f0f9ff]/88 via-[#f8fafc]/85 to-[#fffbeb]/82 dark:from-[#07101c]/92 dark:via-[#0b192c]/88 dark:to-[#082f49]/80" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#f2f7f4]/90 via-[#f6f8f7]/86 to-[#f9f6ef]/84 dark:from-[#0a110e]/93 dark:via-[#101c17]/90 dark:to-[#14231d]/86" />
       </div>
 
       <Navbar />
