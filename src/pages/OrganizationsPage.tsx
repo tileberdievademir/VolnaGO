@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, CalendarCheck, Plus, Search, Settings, ShieldCheck, X } from 'lucide-react';
 import { apiRequest, buildQueryString } from '@/lib/api';
+import { pluralizeRu } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
 import type { OrganizationSummaryDTO } from '@shared/types';
 import { CITIES, DEFAULT_CATEGORIES } from '@shared/constants';
@@ -83,7 +84,8 @@ export function OrganizationsPage() {
               <span className="h-4 w-px bg-surface-border" />
               <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                 <CalendarCheck className="h-4 w-4 text-accent-500" />
-                {totalEventsCount} мероприятий
+                {totalEventsCount}{' '}
+                {pluralizeRu(totalEventsCount, 'мероприятие', 'мероприятия', 'мероприятий')}
               </span>
             </div>
           )}

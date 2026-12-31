@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
+import { pluralizeRu } from '@/lib/format';
 import { useToast } from '@/context/ToastContext';
 import type {
   AdminAuditLogDTO,
@@ -354,25 +355,43 @@ export function AdminDashboardPage() {
           {tab === 'stats' && (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Card className="p-5">
-                <p className="text-xs text-ink-muted">Волонтёров</p>
+                <p className="text-xs text-ink-muted">
+                  {pluralizeRu(data.stats.volunteersCount, 'Волонтёр', 'Волонтёра', 'Волонтёров')}
+                </p>
                 <p className="mt-1 font-display text-3xl font-extrabold text-ink">
                   {data.stats.volunteersCount}
                 </p>
               </Card>
               <Card className="p-5">
-                <p className="text-xs text-ink-muted">Организаций</p>
+                <p className="text-xs text-ink-muted">
+                  {pluralizeRu(
+                    data.stats.organizationsCount,
+                    'Организация',
+                    'Организации',
+                    'Организаций',
+                  )}
+                </p>
                 <p className="mt-1 font-display text-3xl font-extrabold text-ink">
                   {data.stats.organizationsCount}
                 </p>
               </Card>
               <Card className="p-5">
-                <p className="text-xs text-ink-muted">Мероприятий</p>
+                <p className="text-xs text-ink-muted">
+                  {pluralizeRu(data.stats.eventsCount, 'Мероприятие', 'Мероприятия', 'Мероприятий')}
+                </p>
                 <p className="mt-1 font-display text-3xl font-extrabold text-ink">
                   {data.stats.eventsCount}
                 </p>
               </Card>
               <Card className="p-5">
-                <p className="text-xs text-ink-muted">Подтверждённых часов</p>
+                <p className="text-xs text-ink-muted">
+                  {pluralizeRu(
+                    data.stats.confirmedHours,
+                    'Подтверждённый час',
+                    'Подтверждённых часа',
+                    'Подтверждённых часов',
+                  )}
+                </p>
                 <p className="mt-1 font-display text-3xl font-extrabold text-brand-700">
                   {data.stats.confirmedHours}
                 </p>

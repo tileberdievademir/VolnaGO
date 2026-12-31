@@ -9,9 +9,9 @@
     --surface-muted: rgba(235, 241, 238, 0.88);
     --surface-subtle: rgba(223, 232, 227, 0.78);
     --surface-border: rgba(35, 70, 56, 0.13);
-    --ink-primary: #14211c;
-    --ink-secondary: #374a42;
-    --ink-muted: #61756c;
+    --ink-primary: #11201a;
+    --ink-secondary: #283a33;
+    --ink-muted: #4e635a;
   }
 
   .dark {

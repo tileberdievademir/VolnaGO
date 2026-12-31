@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
+import { pluralizeRu } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
 import type {
   EventCardDTO,
@@ -148,29 +149,29 @@ export function HomePage() {
           <img
             src="/images/bg/hero-bishkek.jpg"
             alt=""
-            className="h-full w-full scale-105 object-cover opacity-35 blur-md saturate-125 dark:opacity-30"
+            className="h-full w-full scale-105 object-cover opacity-20 blur-md saturate-110 dark:opacity-28"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#f2f7f4]/80 via-[#f6f8f7]/76 to-[#f5f7f5]/92 dark:from-[#0a110e]/86 dark:via-[#101c17]/82 dark:to-[#0a110e]/94" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#f4f8f5]/92 via-[#f7faf8]/88 to-[#f5f7f5]/96 dark:from-[#0a110e]/86 dark:via-[#101c17]/82 dark:to-[#0a110e]/94" />
         </div>
 
         <div className="container-page py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-3xl text-center">
-            <div className="glass-surface mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 px-4 py-1.5 text-sm font-semibold text-brand-700 shadow-xs dark:border-brand-400/30 dark:text-brand-200">
-              <span className="h-2 w-2 rounded-full bg-accent-500" />
+            <div className="glass-surface mb-5 inline-flex items-center gap-2 rounded-full border border-brand-300/80 px-4 py-1.5 text-sm font-semibold text-brand-800 shadow-xs dark:border-brand-400/30 dark:text-brand-200">
+              <span className="h-2 w-2 rounded-full bg-brand-600 dark:bg-accent-400" />
               Волонтёрская платформа Бишкека и Кыргызстана
             </div>
 
             <h1 className="text-3xl font-extrabold leading-[1.14] text-ink sm:text-5xl lg:text-[56px]">
               Твоя{' '}
               <span className="relative inline-block">
-                <span className="font-editorial bg-gradient-to-r from-brand-800 via-brand-600 to-accent-600 bg-clip-text text-[1.18em] font-bold italic tracking-normal text-transparent dark:from-brand-200 dark:via-brand-300 dark:to-accent-400">
+                <span className="font-editorial bg-gradient-to-r from-[#16382b] via-[#245944] to-[#2e6c53] bg-clip-text text-[1.18em] font-bold italic tracking-normal text-transparent dark:from-[#c4e3d2] dark:via-[#8ec7ac] dark:to-[#e4bf76]">
                   помощь меняет мир
                 </span>
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 320 14"
                   fill="none"
-                  className="pointer-events-none absolute -bottom-1.5 left-0 h-3 w-full text-accent-500/85 dark:text-amber-400/80"
+                  className="pointer-events-none absolute -bottom-1.5 left-0 h-3 w-full text-brand-600/80 dark:text-accent-400/85"
                   preserveAspectRatio="none"
                 >
                   <path
@@ -183,7 +184,7 @@ export function HomePage() {
               </span>
             </h1>
 
-            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+            <p className="mx-auto mt-4 max-w-2xl text-base font-medium leading-relaxed text-[#1f322a] dark:text-[#d5e2dc] sm:text-lg">
               VolnaGO объединяет волонтёров, НКО, благотворительные фонды и общественные инициативы.
               Находите мероприятия, откликайтесь онлайн и получайте официальное подтверждение часов.
             </p>
@@ -273,10 +274,36 @@ export function HomePage() {
             <div className="mx-auto mt-10 max-w-4xl">
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {[
-                  { label: 'Волонтёров', value: stats.volunteersCount, icon: Users },
-                  { label: 'Организаций', value: stats.organizationsCount, icon: Building2 },
-                  { label: 'Мероприятий', value: stats.eventsCount, icon: CalendarCheck },
-                  { label: 'Подтверждённых часов', value: stats.confirmedHours, icon: Clock },
+                  {
+                    label: pluralizeRu(stats.volunteersCount, 'Волонтёр', 'Волонтёра', 'Волонтёров'),
+                    value: stats.volunteersCount,
+                    icon: Users,
+                  },
+                  {
+                    label: pluralizeRu(
+                      stats.organizationsCount,
+                      'Организация',
+                      'Организации',
+                      'Организаций',
+                    ),
+                    value: stats.organizationsCount,
+                    icon: Building2,
+                  },
+                  {
+                    label: pluralizeRu(stats.eventsCount, 'Мероприятие', 'Мероприятия', 'Мероприятий'),
+                    value: stats.eventsCount,
+                    icon: CalendarCheck,
+                  },
+                  {
+                    label: pluralizeRu(
+                      stats.confirmedHours,
+                      'Подтверждённый час',
+                      'Подтверждённых часа',
+                      'Подтверждённых часов',
+                    ),
+                    value: stats.confirmedHours,
+                    icon: Clock,
+                  },
                 ].map((item) => (
                   <Card
                     key={item.label}

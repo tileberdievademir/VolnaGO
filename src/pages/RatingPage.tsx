@@ -5,7 +5,7 @@ import { apiRequest, buildQueryString } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import type { RatingEntryDTO } from '@shared/types';
 import { CITIES } from '@shared/constants';
-import { formatHours } from '@/lib/format';
+import { formatHours, pluralizeRu } from '@/lib/format';
 import {
   Button,
   Card,
@@ -162,7 +162,9 @@ export function RatingPage() {
                       <Award className="h-4 w-4 text-slate-400" />
                       {entry.completedEvents}
                     </div>
-                    <div className="text-xs text-ink-muted">мероприятий</div>
+                    <div className="text-xs text-ink-muted">
+                      {pluralizeRu(entry.completedEvents, 'мероприятие', 'мероприятия', 'мероприятий')}
+                    </div>
                   </div>
                 </div>
               </div>
