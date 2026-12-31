@@ -357,7 +357,7 @@ export function EventsPage() {
       </div>
 
       {/* 1-Click Category Ribbon */}
-      <div className="mb-5 flex gap-2 overflow-x-auto pb-1.5">
+      <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => {

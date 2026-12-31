@@ -88,16 +88,21 @@ export async function listPublicVolunteersForOrg(
       .groupBy(schema.applications.volunteerUserId),
     db
       .select({
+        id: schema.volunteerInvitations.id,
         volunteerUserId: schema.volunteerInvitations.volunteerUserId,
         eventId: schema.volunteerInvitations.eventId,
+        status: schema.volunteerInvitations.status,
+        eventTitle: schema.events.title,
       })
       .from(schema.volunteerInvitations)
+      .innerJoin(schema.events, eq(schema.volunteerInvitations.eventId, schema.events.id))
       .where(
         and(
           eq(schema.volunteerInvitations.organizationId, org.id),
-          inArray(schema.volunteerInvitations.status, ['pending', 'accepted']),
+          inArray(schema.volunteerInvitations.status, ['pending', 'accepted', 'declined']),
         ),
-      ),
+      )
+      .orderBy(desc(schema.volunteerInvitations.createdAt)),
     orgEventIds.length > 0
       ? db
           .select({
@@ -117,10 +122,24 @@ export async function listPublicVolunteersForOrg(
   const hoursMap = new Map(hoursAgg.map((h) => [h.userId, Math.round(h.totalHours * 10) / 10]));
   const completedMap = new Map(completedAgg.map((c) => [c.userId, c.count]));
   const invitedMap = new Map<string, string[]>();
+  const sentInvitationsMap = new Map<
+    string,
+    Array<{ id: string; eventId: string; eventTitle: string; status: InvitationStatus }>
+  >();
   for (const inv of orgInvites) {
-    const arr = invitedMap.get(inv.volunteerUserId) ?? [];
-    arr.push(inv.eventId);
-    invitedMap.set(inv.volunteerUserId, arr);
+    if (inv.status === 'pending' || inv.status === 'accepted') {
+      const arr = invitedMap.get(inv.volunteerUserId) ?? [];
+      arr.push(inv.eventId);
+      invitedMap.set(inv.volunteerUserId, arr);
+    }
+    const list = sentInvitationsMap.get(inv.volunteerUserId) ?? [];
+    list.push({
+      id: inv.id,
+      eventId: inv.eventId,
+      eventTitle: inv.eventTitle,
+      status: inv.status as InvitationStatus,
+    });
+    sentInvitationsMap.set(inv.volunteerUserId, list);
   }
   const appliedMap = new Map<string, string[]>();
   for (const app of orgApps) {
@@ -142,6 +161,7 @@ export async function listPublicVolunteersForOrg(
     confirmedHours: hoursMap.get(r.profile.userId) ?? 0,
     completedEvents: completedMap.get(r.profile.userId) ?? 0,
     invitedEventIds: invitedMap.get(r.profile.userId) ?? [],
+    sentInvitations: sentInvitationsMap.get(r.profile.userId) ?? [],
     appliedEventIds: appliedMap.get(r.profile.userId) ?? [],
     createdAt: r.userCreatedAt.toISOString(),
   }));

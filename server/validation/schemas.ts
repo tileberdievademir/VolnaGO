@@ -44,7 +44,7 @@ const safeUrlSchema = z
   .transform(normalizeOptionalUrl)
   .refine(
     (v) => v === '' || v.startsWith('/') || v.startsWith('https://') || v.startsWith('http://'),
-    'Укажите корректную ссылку (например, https://volungo.kg)',
+    'Укажите корректную ссылку (например, https://volnago.kg)',
   );
 
 const safeImageSchema = z

@@ -832,7 +832,10 @@ export function VolunteerDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="pt-2">
+                    <div className="glass-surface sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-surface-border px-4 py-3 shadow-card">
+                      <span className="text-xs text-ink-muted">
+                        Изменения сохранятся в вашем профиле волонтёра
+                      </span>
                       <Button type="submit" loading={savingProfile}>
                         Сохранить изменения
                       </Button>

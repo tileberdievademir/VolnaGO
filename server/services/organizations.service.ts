@@ -24,7 +24,8 @@ export async function listOrganizations(params: {
   verificationStatus?: string;
 }): Promise<OrganizationSummaryDTO[]> {
   const db = await getDb();
-  const conditions = [];
+  // Public directory strictly shows only verified organizations approved by platform founder/admin
+  const conditions = [eq(schema.organizations.verificationStatus, 'verified')];
 
   if (params.search && params.search.trim()) {
     const q = `%${params.search.trim()}%`;
@@ -33,16 +34,12 @@ export async function listOrganizations(params: {
         ilike(schema.organizations.name, q),
         ilike(schema.organizations.description, q),
         ilike(schema.organizations.mission, q),
-      ),
+      )!,
     );
   }
 
   if (params.city && params.city !== 'all') {
     conditions.push(eq(schema.organizations.city, params.city));
-  }
-
-  if (params.verificationStatus && params.verificationStatus !== 'all') {
-    conditions.push(eq(schema.organizations.verificationStatus, params.verificationStatus));
   }
 
   if (params.focusArea && params.focusArea !== 'all') {

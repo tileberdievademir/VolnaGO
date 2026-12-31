@@ -78,7 +78,7 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
         timezone: 'Asia/Bishkek',
         supportedLanguages: ['ru', 'ky', 'en'],
       },
-      description: 'Региональные настройки платформы VolunGo',
+      description: 'Региональные настройки платформы VolnaGO',
     },
     {
       key: 'minor_safety_policy',
@@ -207,7 +207,7 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
       organizationType: 'Общественная инициатива',
       city: 'Бишкек',
       address: 'ул. Киевская, 114',
-      website: 'https://volungo.kg/organizations/zelenyi-bishkek',
+      website: 'https://volnago.kg/organizations/zelenyi-bishkek',
       socialLinks: { telegram: 'https://t.me/zelenyi_bishkek', instagram: 'https://instagram.com/zelenyi.bishkek' },
       description:
         'Городское экологическое сообщество, объединяющее жителей Бишкека для озеленения парков, раздельного сбора отходов и очистки берегов рек Ала-Арча и Аламедин.',
@@ -224,7 +224,7 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
       organizationType: 'Благотворительный фонд',
       city: 'Бишкек',
       address: 'пр. Чуй, 207',
-      website: 'https://volungo.kg/organizations/zhyluu-zhurok',
+      website: 'https://volnago.kg/organizations/zhyluu-zhurok',
       socialLinks: { telegram: 'https://t.me/zhyluu_zhurok', instagram: 'https://instagram.com/zhyluu.zhurok' },
       description:
         'Поддержка одиноких пожилых людей, многодетных семей и детских социальных центров в Бишкеке и Чуйской области.',
@@ -241,7 +241,7 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
       organizationType: 'Образовательное учреждение',
       city: 'Бишкек',
       address: 'ул. Тыныстанова, 193',
-      website: 'https://volungo.kg/organizations/bilim-ordo',
+      website: 'https://volnago.kg/organizations/bilim-ordo',
       socialLinks: { telegram: 'https://t.me/bilim_ordo_kg' },
       description:
         'Открытая образовательная площадка, где студенты и специалисты проводят бесплатные занятия по математике, языкам, программированию и профориентации для подростков.',
@@ -258,7 +258,7 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
       organizationType: 'НКО',
       city: 'Бишкек',
       address: 'с. Новопокровка, ул. Ленина, 42',
-      website: 'https://volungo.kg/organizations/dos-lapki',
+      website: 'https://volnago.kg/organizations/dos-lapki',
       socialLinks: { instagram: 'https://instagram.com/dos.lapki.kg' },
       description:
         'Центр помощи бездомным животным: уход, социализация, поиск ответственных хозяев и просветительские встречи о гуманном отношении к животным.',
@@ -275,7 +275,7 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
       organizationType: 'Общественная организация',
       city: 'Бишкек',
       address: 'ул. Ахунбаева, 97',
-      website: 'https://volungo.kg/organizations/ala-too-start',
+      website: 'https://volnago.kg/organizations/ala-too-start',
       socialLinks: { telegram: 'https://t.me/alatoo_start', instagram: 'https://instagram.com/alatoo.start' },
       description:
         'Организация благотворительных забегов, инклюзивных спортивных фестивалей и открытых тренировок в парках Бишкека и Оша.',
@@ -292,7 +292,7 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
       organizationType: 'НКО',
       city: 'Каракол',
       address: 'ул. Токтогула, 250',
-      website: 'https://volungo.kg/organizations/muras-culture',
+      website: 'https://volnago.kg/organizations/muras-culture',
       socialLinks: { instagram: 'https://instagram.com/muras.karakol' },
       description:
         'Поддержка региональных библиотек, культурных фестивалей, выставок молодых художников и проектов по сохранению исторического наследия.',
@@ -398,7 +398,7 @@ export async function seedDatabase(db: VolungoDb): Promise<SeedReport> {
       coordinatorPhone: '+996555210110',
       coordinatorEmail: 'aibek.eco@volungo.kg',
       coordinatorTelegram: '@aibek_ecobishkek',
-      contactInfo: 'Сбор у главного входа с 09:15, ориентир — зелёный баннер VolunGo',
+      contactInfo: 'Сбор у главного входа с 09:15, ориентир — баннер VolnaGO',
       imageUrl: '/images/events/ecology.jpg',
       status: 'published' as const,
       description:

@@ -346,7 +346,9 @@ export function EventDetailPage() {
   const canReview =
     user?.role === 'volunteer' &&
     app &&
-    (app.status === 'completed' || app.attendanceStatus === 'present') &&
+    (app.status === 'completed' ||
+      app.attendanceStatus === 'present' ||
+      (app.status === 'accepted' && event.status === 'completed')) &&
     !event.reviews.some((r) => r.authorUserId === user.id);
 
   const eventPageUrl = `${window.location.origin}/events/${event.slug}`;
@@ -817,15 +819,28 @@ export function EventDetailPage() {
               <div className="flex items-start gap-3">
                 <Users className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
                 <div>
-                  <dt className="text-xs text-ink-muted">Места</dt>
-                  <dd className="font-semibold text-ink">
-                    Набрано {event.acceptedCount} из {event.capacity}
-                  </dd>
-                  <dd className={event.spotsLeft > 0 ? 'text-brand-700' : 'text-amber-700'}>
-                    {event.spotsLeft > 0
-                      ? `Свободно: ${pluralizeSpots(event.spotsLeft)}`
-                      : `Мест нет${event.waitlistCount > 0 ? ` • в очереди: ${event.waitlistCount}` : ''}`}
-                  </dd>
+                  <dt className="text-xs text-ink-muted">
+                    {event.status === 'completed' ? 'Участники' : 'Места'}
+                  </dt>
+                  {event.status === 'completed' ? (
+                    <>
+                      <dd className="font-semibold text-ink">
+                        Участвовало: {event.acceptedCount}
+                      </dd>
+                      <dd className="text-xs text-ink-muted">Мероприятие завершено</dd>
+                    </>
+                  ) : (
+                    <>
+                      <dd className="font-semibold text-ink">
+                        Набрано {event.acceptedCount} из {event.capacity}
+                      </dd>
+                      <dd className={event.spotsLeft > 0 ? 'text-brand-700 dark:text-brand-300' : 'text-amber-700 dark:text-amber-300'}>
+                        {event.spotsLeft > 0
+                          ? `Свободно: ${pluralizeSpots(event.spotsLeft)}`
+                          : `Мест нет${event.waitlistCount > 0 ? ` • в очереди: ${event.waitlistCount}` : ''}`}
+                      </dd>
+                    </>
+                  )}
                 </div>
               </div>
             </dl>
@@ -1103,7 +1118,7 @@ export function EventDetailPage() {
               type="tel"
               value={applyPhone}
               onChange={(e) => setApplyPhone(e.target.value)}
-              placeholder="+996 555 123 456"
+              placeholder="+996 XXX XXX XXX"
               hint="Формат Кыргызстана +996. Виден только организатору мероприятия."
             />
           )}
@@ -1160,7 +1175,7 @@ export function EventDetailPage() {
               type="tel"
               value={waitlistPhone}
               onChange={(e) => setWaitlistPhone(e.target.value)}
-              placeholder="+996 555 123 456"
+              placeholder="+996 XXX XXX XXX"
             />
           )}
 

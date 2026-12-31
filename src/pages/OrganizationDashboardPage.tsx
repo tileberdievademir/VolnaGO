@@ -15,8 +15,11 @@ import {
   History,
   LayoutDashboard,
   ListOrdered,
+  MessageCircle,
+  Phone,
   PlusCircle,
   Search,
+  Send,
   Sparkles,
   Trash2,
   UserCheck,
@@ -151,6 +154,7 @@ export function OrganizationDashboardPage() {
     (tab: OrgTab) => {
       setActiveTabState(tab);
       setSearchParams(tab === 'overview' ? {} : { tab }, { replace: true });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [setSearchParams],
   );
@@ -265,6 +269,7 @@ export function OrganizationDashboardPage() {
   const [appStatusFilter, setAppStatusFilter] = useState<'all' | ApplicationStatus>('all');
   const [volunteerSearch, setVolunteerSearch] = useState('');
   const [bulkMarking, setBulkMarking] = useState(false);
+  const [bulkConfirmingHours, setBulkConfirmingHours] = useState(false);
 
   useEffect(() => {
     if (!org) return;
@@ -727,6 +732,74 @@ export function OrganizationDashboardPage() {
     }
   };
 
+  const eligibleForBulkHours = useMemo(
+    () =>
+      acceptedParticipants.filter(
+        (a) => a.attendanceStatus === 'present' && a.hoursRecord?.status !== 'confirmed',
+      ),
+    [acceptedParticipants],
+  );
+
+  const handleBulkConfirmHours = async () => {
+    if (eligibleForBulkHours.length === 0) return;
+    setBulkConfirmingHours(true);
+    try {
+      let issued = 0;
+      for (const a of eligibleForBulkHours) {
+        await apiRequest('/api/organization/hours/confirm', {
+          method: 'POST',
+          body: {
+            applicationId: a.id,
+            hours: a.eventDurationHours,
+            status: 'confirmed',
+            note: 'Подтверждено организацией',
+          },
+        });
+        issued += 1;
+      }
+      notify(`Начислены часы и выпущены сертификаты VG-... для ${issued} участн.!`);
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Ошибка массового начисления часов', 'error');
+    } finally {
+      setBulkConfirmingHours(false);
+    }
+  };
+
+  const copyPhone = (phone: string) => {
+    void navigator.clipboard?.writeText(phone);
+    notify(`Номер ${phone} скопирован`);
+  };
+
+  const copyAllParticipantPhones = () => {
+    const phones = Array.from(
+      new Set(
+        acceptedParticipants
+          .map((a) => a.contactPhone?.trim())
+          .filter((p): p is string => Boolean(p)),
+      ),
+    );
+    if (phones.length === 0) {
+      notify('У выбранных участников нет указанных телефонов', 'info');
+      return;
+    }
+    void navigator.clipboard?.writeText(phones.join('\n'));
+    notify(`Скопировано телефонов: ${phones.length}`);
+  };
+
+  const buildWhatsAppLink = (phone: string, eventTitle: string) => {
+    const digits = phone.replace(/\D/g, '');
+    const text = encodeURIComponent(
+      `Здравствуйте! Пишем от организации «${org?.name || 'VolnaGO'}» по мероприятию «${eventTitle}».`,
+    );
+    return `https://wa.me/${digits}?text=${text}`;
+  };
+
+  const buildTelegramPhoneLink = (phone: string) => {
+    const digits = phone.replace(/\D/g, '');
+    return `https://t.me/+${digits}`;
+  };
+
   const handleExportCsv = async (eventId: string) => {
     try {
       const res = await fetch(`/api/organization/events/${eventId}/export.csv`, {
@@ -840,10 +913,25 @@ export function OrganizationDashboardPage() {
               {activeTab === 'overview' && (
                 <div className="space-y-6">
                   {org?.verificationStatus === 'pending' && (
-                    <Card className="border-amber-200/80 bg-amber-50/75 p-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-100">
-                      Ваша организация находится на проверке администраторов. Вы можете уже сейчас
-                      заполнить профиль, публиковать мероприятия и работать с заявками; зелёный
-                      статус «Проверено» появится после верификации.
+                    <Card className="border-amber-200/80 bg-amber-50/75 p-5 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-100">
+                      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                        <div className="space-y-1">
+                          <p className="font-bold">Организация находится на проверке (обычно 1–2 рабочих дня)</p>
+                          <p className="text-xs leading-relaxed opacity-90">
+                            До одобрения карточка скрыта из публичного каталога. Чтобы пройти
+                            проверку быстрее, заполните описание деятельности, миссию, телефон и
+                            сайт/соцсети. Вы уже можете готовить и публиковать мероприятия.
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0"
+                          onClick={() => setActiveTab('profile')}
+                        >
+                          Заполнить профиль
+                        </Button>
+                      </div>
                     </Card>
                   )}
 
@@ -936,7 +1024,28 @@ export function OrganizationDashboardPage() {
                   <Card className="p-6">
                     <h2 className="mb-4 text-lg font-bold text-ink">Заявки, ожидающие решения</h2>
                     {pendingApps.length === 0 ? (
-                      <p className="text-sm text-ink-muted">Все входящие заявки обработаны.</p>
+                      <div className="flex flex-col items-start justify-between gap-3 rounded-xl bg-surface-muted p-4 sm:flex-row sm:items-center">
+                        <div>
+                          <p className="text-sm font-semibold text-ink">Новых заявок пока нет</p>
+                          <p className="mt-0.5 text-xs text-ink-muted">
+                            Опубликуйте мероприятие или пригласите подходящих волонтёров напрямую из
+                            базы.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" onClick={() => setActiveTab('volunteers')}>
+                            <UserPlus className="h-4 w-4" />
+                            Пригласить волонтёров
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setActiveTab('create')}
+                          >
+                            Создать мероприятие
+                          </Button>
+                        </div>
+                      </div>
                     ) : (
                       <div className="space-y-3">
                         {pendingApps.slice(0, 5).map((a) => (
@@ -1029,7 +1138,7 @@ export function OrganizationDashboardPage() {
                         type="tel"
                         value={orgPhone}
                         onChange={(e) => setOrgPhone(e.target.value)}
-                        placeholder="+996 555 123 456"
+                        placeholder="+996 XXX XXX XXX"
                       />
                       <Input
                         label="Контактный email"
@@ -1123,9 +1232,14 @@ export function OrganizationDashboardPage() {
                       </div>
                     </div>
 
-                    <Button type="submit" loading={savingOrg}>
-                      Сохранить профиль
-                    </Button>
+                    <div className="glass-surface sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-surface-border px-4 py-3 shadow-card">
+                      <span className="text-xs text-ink-muted">
+                        Изменения сразу обновят вашу публичную страницу организации
+                      </span>
+                      <Button type="submit" loading={savingOrg}>
+                        Сохранить профиль
+                      </Button>
+                    </div>
                   </form>
                 </Card>
               )}
@@ -1413,14 +1527,14 @@ export function OrganizationDashboardPage() {
                             label="Имя координатора"
                             value={coordinatorName}
                             onChange={(e) => setCoordinatorName(e.target.value)}
-                            placeholder="Айбек Токтосунов"
+                            placeholder="Имя и фамилия координатора"
                           />
                           <Input
                             label="Телефон координатора (+996)"
                             type="tel"
                             value={coordinatorPhone}
                             onChange={(e) => setCoordinatorPhone(e.target.value)}
-                            placeholder="+996 555 123 456"
+                            placeholder="+996 XXX XXX XXX"
                           />
                           <Input
                             label="Email координатора"
@@ -1870,6 +1984,22 @@ export function OrganizationDashboardPage() {
                           Отметить всех пришедшими
                         </Button>
                       )}
+                      {eligibleForBulkHours.length > 0 && (
+                        <Button
+                          size="sm"
+                          loading={bulkConfirmingHours}
+                          onClick={handleBulkConfirmHours}
+                        >
+                          <Clock className="h-4 w-4" />
+                          Начислить часы всем ({eligibleForBulkHours.length})
+                        </Button>
+                      )}
+                      {acceptedParticipants.some((a) => Boolean(a.contactPhone)) && (
+                        <Button variant="outline" size="sm" onClick={copyAllParticipantPhones}>
+                          <Copy className="h-4 w-4" />
+                          Копировать телефоны
+                        </Button>
+                      )}
                       {selectedEventFilter !== 'all' && (
                         <Button
                           variant="outline"
@@ -1877,7 +2007,7 @@ export function OrganizationDashboardPage() {
                           onClick={() => handleExportCsv(selectedEventFilter)}
                         >
                           <Download className="h-4 w-4" />
-                          Экспортировать CSV
+                          Экспорт CSV / Excel
                         </Button>
                       )}
                     </div>
@@ -1899,6 +2029,40 @@ export function OrganizationDashboardPage() {
                                 <AttendanceStatusBadge status={a.attendanceStatus} />
                               </div>
                               <p className="text-sm text-ink-secondary">{a.eventTitle}</p>
+                              {a.contactPhone && (
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                  <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
+                                    <Phone className="h-3.5 w-3.5 text-brand-500" />
+                                    {a.contactPhone}
+                                  </span>
+                                  <a
+                                    href={buildWhatsAppLink(a.contactPhone, a.eventTitle)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-200"
+                                  >
+                                    <MessageCircle className="h-3 w-3" />
+                                    WhatsApp
+                                  </a>
+                                  <a
+                                    href={buildTelegramPhoneLink(a.contactPhone)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 hover:bg-sky-100 dark:bg-sky-500/20 dark:text-sky-200"
+                                  >
+                                    <Send className="h-3 w-3" />
+                                    Telegram
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => copyPhone(a.contactPhone!)}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-ink-secondary hover:text-ink"
+                                  >
+                                    <Copy className="h-3 w-3" />
+                                    Копировать
+                                  </button>
+                                </div>
+                              )}
                               {a.hoursRecord && (
                                 <div className="flex flex-wrap items-center gap-2 pt-1">
                                   <span className="text-xs font-bold text-ink">

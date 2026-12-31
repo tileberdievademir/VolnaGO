@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { getDb, schema } from '../db';
 import { HttpError } from '../utils/http';
+import { createNotification } from './notifications.service';
 import type { ReviewDTO, VolunteerProfileDTO } from '../../shared/types';
 import type { ReviewModerationStatus } from '../../shared/constants';
 
@@ -31,10 +32,14 @@ export async function createReview(
   }
 
   const { app, event } = appRows[0];
-  if (app.status !== 'completed' && !app.attendanceConfirmed) {
+  const eligible =
+    app.status === 'completed' ||
+    app.attendanceConfirmed ||
+    (app.status === 'accepted' && event.status === 'completed');
+  if (!eligible) {
     throw new HttpError(
       400,
-      'Отзыв доступен после подтверждения вашего участия в мероприятии',
+      'Отзыв доступен после завершения мероприятия или подтверждения вашего участия',
       'PARTICIPATION_NOT_CONFIRMED',
     );
   }
@@ -67,11 +72,28 @@ export async function createReview(
     })
     .returning();
 
-  const vp = await db
-    .select()
-    .from(schema.volunteerProfiles)
-    .where(eq(schema.volunteerProfiles.userId, volunteerUserId))
-    .limit(1);
+  const [vp, orgRows] = await Promise.all([
+    db
+      .select()
+      .from(schema.volunteerProfiles)
+      .where(eq(schema.volunteerProfiles.userId, volunteerUserId))
+      .limit(1),
+    db
+      .select({ ownerUserId: schema.organizations.ownerUserId })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, event.organizationId))
+      .limit(1),
+  ]);
+
+  if (orgRows[0]?.ownerUserId) {
+    await createNotification({
+      userId: orgRows[0].ownerUserId,
+      type: 'new_review',
+      title: `Новый отзыв (${input.rating}/5) о мероприятии`,
+      body: `${vp[0]?.displayName ?? 'Волонтёр'} оставил(а) отзыв на «${event.title}». Рейтинг организации обновлён.`,
+      link: `/events/${event.slug}`,
+    });
+  }
 
   return {
     id: created.id,
@@ -104,6 +126,21 @@ export async function createReport(
       status: 'open',
     })
     .returning({ id: schema.reports.id });
+
+  // Notify founder/admins of new moderation report
+  const admins = await db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(eq(schema.users.role, 'admin'));
+  for (const admin of admins) {
+    await createNotification({
+      userId: admin.id,
+      type: 'report_submitted',
+      title: `Новая жалоба: ${input.reason}`,
+      body: input.details || 'Проверьте обращение в разделе «Жалобы» кабинета создателя.',
+      link: '/founder?tab=reports',
+    });
+  }
 
   return created;
 }

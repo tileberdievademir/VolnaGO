@@ -338,6 +338,12 @@ export interface PublicVolunteerDTO {
   confirmedHours: number;
   completedEvents: number;
   invitedEventIds: string[];
+  sentInvitations: Array<{
+    id: string;
+    eventId: string;
+    eventTitle: string;
+    status: InvitationStatus;
+  }>;
   appliedEventIds: string[];
   createdAt: string;
 }

@@ -528,7 +528,7 @@ export async function exportEventParticipantsCsv(
   // UTF-8 BOM for proper Cyrillic rendering in Microsoft Excel
   const csv = `\uFEFF${lines.join('\r\n')}`;
   const safeSlug = event.slug.replace(/[^a-z0-9-_]/gi, '_').slice(0, 50);
-  return { filename: `volungo-${safeSlug}-participants.csv`, csv };
+  return { filename: `volnago-${safeSlug}-participants.csv`, csv };
 }
 
 async function hydrateApplications(

@@ -312,6 +312,25 @@ export function OrgVolunteersSection({
                       </div>
                     )}
 
+                    {vol.sentInvitations && vol.sentInvitations.length > 0 && (
+                      <div className="mt-3 space-y-1.5 rounded-xl bg-surface-muted/80 p-3">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                          Отправленные приглашения
+                        </p>
+                        {vol.sentInvitations.slice(0, 2).map((inv) => (
+                          <div
+                            key={inv.id}
+                            className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="truncate font-medium text-ink">
+                              «{inv.eventTitle}»
+                            </span>
+                            <InvitationStatusBadge status={inv.status} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-4 mt-4">
                       <div className="text-xs text-ink-muted">
                         {alreadyAppliedCount > 0 ? (
@@ -459,24 +478,50 @@ export function OrgVolunteersSection({
               </div>
             ) : (
               <>
-                <Select
-                  label="Выберите мероприятие"
-                  value={selectedEventId}
-                  onChange={(e) => setSelectedEventId(e.target.value)}
-                  required
-                >
-                  {openPublishedEvents.map((ev) => {
-                    const alreadyIn =
-                      inviteTarget.invitedEventIds.includes(ev.id) ||
-                      inviteTarget.appliedEventIds.includes(ev.id);
-                    return (
-                      <option key={ev.id} value={ev.id} disabled={alreadyIn}>
-                        {ev.title} ({formatDate(ev.startAt)}, свободно мест: {ev.spotsLeft})
-                        {alreadyIn ? ' — уже приглашён/участвует' : ''}
-                      </option>
-                    );
-                  })}
-                </Select>
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-ink">
+                    Выберите мероприятие для приглашения
+                  </p>
+                  <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                    {openPublishedEvents.map((ev) => {
+                      const alreadyIn =
+                        inviteTarget.invitedEventIds.includes(ev.id) ||
+                        inviteTarget.appliedEventIds.includes(ev.id);
+                      const isSelected = selectedEventId === ev.id;
+                      return (
+                        <button
+                          key={ev.id}
+                          type="button"
+                          disabled={alreadyIn}
+                          onClick={() => setSelectedEventId(ev.id)}
+                          className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition-colors ${
+                            alreadyIn
+                              ? 'cursor-not-allowed border-surface-border bg-surface-muted/60 opacity-60'
+                              : isSelected
+                                ? 'border-brand-500 bg-brand-50/70 dark:border-brand-400 dark:bg-brand-500/20'
+                                : 'glass-surface border-surface-border hover:border-brand-300'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-ink">{ev.title}</p>
+                            <p className="mt-0.5 text-xs text-ink-muted">
+                              {formatDate(ev.startAt)} • {ev.city} • свободно мест: {ev.spotsLeft}
+                            </p>
+                          </div>
+                          {alreadyIn ? (
+                            <Badge variant="neutral" className="shrink-0">
+                              Уже приглашён
+                            </Badge>
+                          ) : isSelected ? (
+                            <Badge variant="brand" className="shrink-0">
+                              Выбрано
+                            </Badge>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <Textarea
                   label="Личное сообщение волонтёру (необязательно)"

@@ -93,7 +93,9 @@ export function EventCard({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Users className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
-                {!isPublished ? (
+                {event.status === 'completed' ? (
+                  <span>Участвовало: {event.acceptedCount}</span>
+                ) : !isPublished ? (
                   <span className="text-ink-muted">Набор закрыт</span>
                 ) : event.spotsLeft > 0 ? (
                   <span>Свободно: {pluralizeSpots(event.spotsLeft)}</span>
@@ -201,7 +203,9 @@ export function EventCard({
           <div className="flex items-center justify-between pt-1">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
               <Users className="h-4 w-4 text-brand-600 dark:text-brand-400" />
-              {!isPublished ? (
+              {event.status === 'completed' ? (
+                <span>Участвовало: {event.acceptedCount}</span>
+              ) : !isPublished ? (
                 <span>Набор закрыт</span>
               ) : event.spotsLeft > 0 ? (
                 <span>Свободно: {pluralizeSpots(event.spotsLeft)}</span>

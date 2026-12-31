@@ -310,7 +310,7 @@ export async function adminVerifyOrganization(
           : 'Статус проверки организации обновлён',
     body:
       status === 'verified'
-        ? `Организация «${org.name}» прошла проверку администратором VolunGo.`
+        ? `Организация «${org.name}» прошла проверку создателем VolnaGO и теперь отображается в публичном каталоге.`
         : note || `Статус проверки организации «${org.name}» изменён на «${status}».`,
     link: '/dashboard/organization',
   });
@@ -319,6 +319,27 @@ export async function adminVerifyOrganization(
     organizationName: org.name,
     verificationStatus: status,
     note,
+  });
+}
+
+export async function adminDeleteOrganization(
+  adminUserId: string,
+  orgId: string,
+): Promise<void> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId))
+    .limit(1);
+  if (rows.length === 0) {
+    throw new HttpError(404, 'Организация не найдена', 'ORG_NOT_FOUND');
+  }
+  const org = rows[0];
+  await db.delete(schema.organizations).where(eq(schema.organizations.id, orgId));
+  await logAdminAction(adminUserId, 'delete_organization', 'organization', orgId, {
+    organizationName: org.name,
+    slug: org.slug,
   });
 }
 

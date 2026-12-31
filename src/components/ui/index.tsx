@@ -250,7 +250,7 @@ export function Badge({
         variant === 'danger' &&
           'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-200 dark:ring-rose-400/30',
         variant === 'info' &&
-          'bg-sky-50 text-sky-800 ring-1 ring-inset ring-sky-600/20 dark:bg-sky-500/15 dark:text-sky-200 dark:ring-sky-400/30',
+          'bg-slate-900/85 text-white shadow-xs ring-1 ring-inset ring-white/20 backdrop-blur-sm dark:bg-sky-500/90 dark:text-slate-950 dark:ring-sky-300/60',
         className,
       )}
     >

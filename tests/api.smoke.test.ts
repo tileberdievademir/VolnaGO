@@ -93,6 +93,15 @@ describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup
     createdUserIds.push(orgReg.data.user.id);
     const orgCookie = orgReg.cookie;
 
+    // Verify newly registered unverified org is hidden from public /api/organizations
+    const pubOrgsBefore = await api('/api/organizations');
+    expect(pubOrgsBefore.status).toBe(200);
+    expect(
+      pubOrgsBefore.data.organizations.some(
+        (o: { id: string }) => o.id === orgReg.data.user.organization.id,
+      ),
+    ).toBe(false);
+
     // Verify smart website & social link normalization (bare domain & @handle)
     const orgProfilePatch = await api('/api/organization/profile', {
       method: 'PATCH',
@@ -372,5 +381,40 @@ describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup
       },
     );
     expect(verifyOrgRes.status).toBe(200);
+
+    // 9. Public catalog hides unverified orgs until approved; now orgReg appears!
+    const pubOrgsAfterVerify = await api('/api/organizations');
+    expect(pubOrgsAfterVerify.status).toBe(200);
+    expect(
+      pubOrgsAfterVerify.data.organizations.some(
+        (o: { id: string }) => o.id === orgReg.data.user.organization.id,
+      ),
+    ).toBe(true);
+
+    // 10. Full cycle: complete event -> volunteer review -> org rating recalculation
+    const completeEv = await api(`/api/events/${liveEventId}`, {
+      method: 'PATCH',
+      cookie: orgCookie,
+      body: { status: 'completed' },
+    });
+    expect(completeEv.status).toBe(200);
+
+    const reviewRes = await api('/api/reviews', {
+      method: 'POST',
+      cookie: volCookie,
+      body: {
+        eventId: liveEventId,
+        rating: 5,
+        comment: 'Отличная организация, всё прошло чётко и душевно!',
+      },
+    });
+    expect(reviewRes.status).toBe(201);
+
+    const orgPublicProfile = await api(
+      `/api/organizations/${orgReg.data.user.organization.slug}`,
+    );
+    expect(orgPublicProfile.status).toBe(200);
+    expect(orgPublicProfile.data.organization.averageRating).toBe(5);
+    expect(orgPublicProfile.data.organization.reviewsCount).toBe(1);
   });
 });

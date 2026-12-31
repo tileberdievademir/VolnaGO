@@ -606,7 +606,7 @@ async function seedDatabase(db) {
         timezone: "Asia/Bishkek",
         supportedLanguages: ["ru", "ky", "en"]
       },
-      description: "\u0420\u0435\u0433\u0438\u043E\u043D\u0430\u043B\u044C\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B VolunGo"
+      description: "\u0420\u0435\u0433\u0438\u043E\u043D\u0430\u043B\u044C\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B VolnaGO"
     },
     {
       key: "minor_safety_policy",
@@ -710,7 +710,7 @@ async function seedDatabase(db) {
       organizationType: "\u041E\u0431\u0449\u0435\u0441\u0442\u0432\u0435\u043D\u043D\u0430\u044F \u0438\u043D\u0438\u0446\u0438\u0430\u0442\u0438\u0432\u0430",
       city: "\u0411\u0438\u0448\u043A\u0435\u043A",
       address: "\u0443\u043B. \u041A\u0438\u0435\u0432\u0441\u043A\u0430\u044F, 114",
-      website: "https://volungo.kg/organizations/zelenyi-bishkek",
+      website: "https://volnago.kg/organizations/zelenyi-bishkek",
       socialLinks: { telegram: "https://t.me/zelenyi_bishkek", instagram: "https://instagram.com/zelenyi.bishkek" },
       description: "\u0413\u043E\u0440\u043E\u0434\u0441\u043A\u043E\u0435 \u044D\u043A\u043E\u043B\u043E\u0433\u0438\u0447\u0435\u0441\u043A\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u0441\u0442\u0432\u043E, \u043E\u0431\u044A\u0435\u0434\u0438\u043D\u044F\u044E\u0449\u0435\u0435 \u0436\u0438\u0442\u0435\u043B\u0435\u0439 \u0411\u0438\u0448\u043A\u0435\u043A\u0430 \u0434\u043B\u044F \u043E\u0437\u0435\u043B\u0435\u043D\u0435\u043D\u0438\u044F \u043F\u0430\u0440\u043A\u043E\u0432, \u0440\u0430\u0437\u0434\u0435\u043B\u044C\u043D\u043E\u0433\u043E \u0441\u0431\u043E\u0440\u0430 \u043E\u0442\u0445\u043E\u0434\u043E\u0432 \u0438 \u043E\u0447\u0438\u0441\u0442\u043A\u0438 \u0431\u0435\u0440\u0435\u0433\u043E\u0432 \u0440\u0435\u043A \u0410\u043B\u0430-\u0410\u0440\u0447\u0430 \u0438 \u0410\u043B\u0430\u043C\u0435\u0434\u0438\u043D.",
       mission: "\u0421\u0434\u0435\u043B\u0430\u0442\u044C \u0411\u0438\u0448\u043A\u0435\u043A \u0447\u0438\u0441\u0442\u044B\u043C, \u0437\u0435\u043B\u0451\u043D\u044B\u043C \u0438 \u043A\u043E\u043C\u0444\u043E\u0440\u0442\u043D\u044B\u043C \u0433\u043E\u0440\u043E\u0434\u043E\u043C \u0441\u0438\u043B\u0430\u043C\u0438 \u0430\u043A\u0442\u0438\u0432\u043D\u044B\u0445 \u0433\u043E\u0440\u043E\u0436\u0430\u043D.",
@@ -726,7 +726,7 @@ async function seedDatabase(db) {
       organizationType: "\u0411\u043B\u0430\u0433\u043E\u0442\u0432\u043E\u0440\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0439 \u0444\u043E\u043D\u0434",
       city: "\u0411\u0438\u0448\u043A\u0435\u043A",
       address: "\u043F\u0440. \u0427\u0443\u0439, 207",
-      website: "https://volungo.kg/organizations/zhyluu-zhurok",
+      website: "https://volnago.kg/organizations/zhyluu-zhurok",
       socialLinks: { telegram: "https://t.me/zhyluu_zhurok", instagram: "https://instagram.com/zhyluu.zhurok" },
       description: "\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u043A\u0430 \u043E\u0434\u0438\u043D\u043E\u043A\u0438\u0445 \u043F\u043E\u0436\u0438\u043B\u044B\u0445 \u043B\u044E\u0434\u0435\u0439, \u043C\u043D\u043E\u0433\u043E\u0434\u0435\u0442\u043D\u044B\u0445 \u0441\u0435\u043C\u0435\u0439 \u0438 \u0434\u0435\u0442\u0441\u043A\u0438\u0445 \u0441\u043E\u0446\u0438\u0430\u043B\u044C\u043D\u044B\u0445 \u0446\u0435\u043D\u0442\u0440\u043E\u0432 \u0432 \u0411\u0438\u0448\u043A\u0435\u043A\u0435 \u0438 \u0427\u0443\u0439\u0441\u043A\u043E\u0439 \u043E\u0431\u043B\u0430\u0441\u0442\u0438.",
       mission: "\u041E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u0441\u0438\u0441\u0442\u0435\u043C\u043D\u0443\u044E \u0438 \u0431\u0435\u0440\u0435\u0436\u043D\u0443\u044E \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u043A\u0443 \u0442\u0435\u043C, \u043A\u0442\u043E \u043E\u0441\u043E\u0431\u0435\u043D\u043D\u043E \u043D\u0443\u0436\u0434\u0430\u0435\u0442\u0441\u044F \u0432 \u0437\u0430\u0431\u043E\u0442\u0435 \u0438 \u0432\u043D\u0438\u043C\u0430\u043D\u0438\u0438.",
@@ -742,7 +742,7 @@ async function seedDatabase(db) {
       organizationType: "\u041E\u0431\u0440\u0430\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u043D\u043E\u0435 \u0443\u0447\u0440\u0435\u0436\u0434\u0435\u043D\u0438\u0435",
       city: "\u0411\u0438\u0448\u043A\u0435\u043A",
       address: "\u0443\u043B. \u0422\u044B\u043D\u044B\u0441\u0442\u0430\u043D\u043E\u0432\u0430, 193",
-      website: "https://volungo.kg/organizations/bilim-ordo",
+      website: "https://volnago.kg/organizations/bilim-ordo",
       socialLinks: { telegram: "https://t.me/bilim_ordo_kg" },
       description: "\u041E\u0442\u043A\u0440\u044B\u0442\u0430\u044F \u043E\u0431\u0440\u0430\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u043D\u0430\u044F \u043F\u043B\u043E\u0449\u0430\u0434\u043A\u0430, \u0433\u0434\u0435 \u0441\u0442\u0443\u0434\u0435\u043D\u0442\u044B \u0438 \u0441\u043F\u0435\u0446\u0438\u0430\u043B\u0438\u0441\u0442\u044B \u043F\u0440\u043E\u0432\u043E\u0434\u044F\u0442 \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u044B\u0435 \u0437\u0430\u043D\u044F\u0442\u0438\u044F \u043F\u043E \u043C\u0430\u0442\u0435\u043C\u0430\u0442\u0438\u043A\u0435, \u044F\u0437\u044B\u043A\u0430\u043C, \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044E \u0438 \u043F\u0440\u043E\u0444\u043E\u0440\u0438\u0435\u043D\u0442\u0430\u0446\u0438\u0438 \u0434\u043B\u044F \u043F\u043E\u0434\u0440\u043E\u0441\u0442\u043A\u043E\u0432.",
       mission: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0440\u0430\u0432\u043D\u044B\u0439 \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u0441\u043E\u0432\u0440\u0435\u043C\u0435\u043D\u043D\u044B\u043C \u0437\u043D\u0430\u043D\u0438\u044F\u043C \u0438 \u043D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u0447\u0435\u0441\u0442\u0432\u0443 \u0434\u043B\u044F \u043C\u043E\u043B\u043E\u0434\u0451\u0436\u0438 \u041A\u044B\u0440\u0433\u044B\u0437\u0441\u0442\u0430\u043D\u0430.",
@@ -758,7 +758,7 @@ async function seedDatabase(db) {
       organizationType: "\u041D\u041A\u041E",
       city: "\u0411\u0438\u0448\u043A\u0435\u043A",
       address: "\u0441. \u041D\u043E\u0432\u043E\u043F\u043E\u043A\u0440\u043E\u0432\u043A\u0430, \u0443\u043B. \u041B\u0435\u043D\u0438\u043D\u0430, 42",
-      website: "https://volungo.kg/organizations/dos-lapki",
+      website: "https://volnago.kg/organizations/dos-lapki",
       socialLinks: { instagram: "https://instagram.com/dos.lapki.kg" },
       description: "\u0426\u0435\u043D\u0442\u0440 \u043F\u043E\u043C\u043E\u0449\u0438 \u0431\u0435\u0437\u0434\u043E\u043C\u043D\u044B\u043C \u0436\u0438\u0432\u043E\u0442\u043D\u044B\u043C: \u0443\u0445\u043E\u0434, \u0441\u043E\u0446\u0438\u0430\u043B\u0438\u0437\u0430\u0446\u0438\u044F, \u043F\u043E\u0438\u0441\u043A \u043E\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0435\u043D\u043D\u044B\u0445 \u0445\u043E\u0437\u044F\u0435\u0432 \u0438 \u043F\u0440\u043E\u0441\u0432\u0435\u0442\u0438\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0435 \u0432\u0441\u0442\u0440\u0435\u0447\u0438 \u043E \u0433\u0443\u043C\u0430\u043D\u043D\u043E\u043C \u043E\u0442\u043D\u043E\u0448\u0435\u043D\u0438\u0438 \u043A \u0436\u0438\u0432\u043E\u0442\u043D\u044B\u043C.",
       mission: "\u0414\u0430\u0442\u044C \u043A\u0430\u0436\u0434\u043E\u043C\u0443 \u0436\u0438\u0432\u043E\u0442\u043D\u043E\u043C\u0443 \u0448\u0430\u043D\u0441 \u043D\u0430 \u0437\u0430\u0431\u043E\u0442\u043B\u0438\u0432\u044B\u0439 \u0434\u043E\u043C \u0438 \u0444\u043E\u0440\u043C\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u0443\u043B\u044C\u0442\u0443\u0440\u0443 \u043E\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0435\u043D\u043D\u043E\u0433\u043E \u043E\u0442\u043D\u043E\u0448\u0435\u043D\u0438\u044F.",
@@ -774,7 +774,7 @@ async function seedDatabase(db) {
       organizationType: "\u041E\u0431\u0449\u0435\u0441\u0442\u0432\u0435\u043D\u043D\u0430\u044F \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F",
       city: "\u0411\u0438\u0448\u043A\u0435\u043A",
       address: "\u0443\u043B. \u0410\u0445\u0443\u043D\u0431\u0430\u0435\u0432\u0430, 97",
-      website: "https://volungo.kg/organizations/ala-too-start",
+      website: "https://volnago.kg/organizations/ala-too-start",
       socialLinks: { telegram: "https://t.me/alatoo_start", instagram: "https://instagram.com/alatoo.start" },
       description: "\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u0431\u043B\u0430\u0433\u043E\u0442\u0432\u043E\u0440\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0445 \u0437\u0430\u0431\u0435\u0433\u043E\u0432, \u0438\u043D\u043A\u043B\u044E\u0437\u0438\u0432\u043D\u044B\u0445 \u0441\u043F\u043E\u0440\u0442\u0438\u0432\u043D\u044B\u0445 \u0444\u0435\u0441\u0442\u0438\u0432\u0430\u043B\u0435\u0439 \u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0445 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043E\u043A \u0432 \u043F\u0430\u0440\u043A\u0430\u0445 \u0411\u0438\u0448\u043A\u0435\u043A\u0430 \u0438 \u041E\u0448\u0430.",
       mission: "\u041E\u0431\u044A\u0435\u0434\u0438\u043D\u044F\u0442\u044C \u043B\u044E\u0434\u0435\u0439 \u0432\u043E\u043A\u0440\u0443\u0433 \u0437\u0434\u043E\u0440\u043E\u0432\u043E\u0433\u043E \u043E\u0431\u0440\u0430\u0437\u0430 \u0436\u0438\u0437\u043D\u0438 \u0438 \u0431\u043B\u0430\u0433\u043E\u0442\u0432\u043E\u0440\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0445 \u0441\u043F\u043E\u0440\u0442\u0438\u0432\u043D\u044B\u0445 \u0438\u043D\u0438\u0446\u0438\u0430\u0442\u0438\u0432.",
@@ -790,7 +790,7 @@ async function seedDatabase(db) {
       organizationType: "\u041D\u041A\u041E",
       city: "\u041A\u0430\u0440\u0430\u043A\u043E\u043B",
       address: "\u0443\u043B. \u0422\u043E\u043A\u0442\u043E\u0433\u0443\u043B\u0430, 250",
-      website: "https://volungo.kg/organizations/muras-culture",
+      website: "https://volnago.kg/organizations/muras-culture",
       socialLinks: { instagram: "https://instagram.com/muras.karakol" },
       description: "\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u043A\u0430 \u0440\u0435\u0433\u0438\u043E\u043D\u0430\u043B\u044C\u043D\u044B\u0445 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A, \u043A\u0443\u043B\u044C\u0442\u0443\u0440\u043D\u044B\u0445 \u0444\u0435\u0441\u0442\u0438\u0432\u0430\u043B\u0435\u0439, \u0432\u044B\u0441\u0442\u0430\u0432\u043E\u043A \u043C\u043E\u043B\u043E\u0434\u044B\u0445 \u0445\u0443\u0434\u043E\u0436\u043D\u0438\u043A\u043E\u0432 \u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u043E\u0432 \u043F\u043E \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044E \u0438\u0441\u0442\u043E\u0440\u0438\u0447\u0435\u0441\u043A\u043E\u0433\u043E \u043D\u0430\u0441\u043B\u0435\u0434\u0438\u044F.",
       mission: "\u0420\u0430\u0437\u0432\u0438\u0432\u0430\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0443\u044E \u043A\u0443\u043B\u044C\u0442\u0443\u0440\u043D\u0443\u044E \u0441\u0440\u0435\u0434\u0443 \u0432 \u0433\u043E\u0440\u043E\u0434\u0430\u0445 \u0438 \u0440\u0435\u0433\u0438\u043E\u043D\u0430\u0445 \u041A\u044B\u0440\u0433\u044B\u0437\u0441\u0442\u0430\u043D\u0430.",
@@ -878,7 +878,7 @@ async function seedDatabase(db) {
       coordinatorPhone: "+996555210110",
       coordinatorEmail: "aibek.eco@volungo.kg",
       coordinatorTelegram: "@aibek_ecobishkek",
-      contactInfo: "\u0421\u0431\u043E\u0440 \u0443 \u0433\u043B\u0430\u0432\u043D\u043E\u0433\u043E \u0432\u0445\u043E\u0434\u0430 \u0441 09:15, \u043E\u0440\u0438\u0435\u043D\u0442\u0438\u0440 \u2014 \u0437\u0435\u043B\u0451\u043D\u044B\u0439 \u0431\u0430\u043D\u043D\u0435\u0440 VolunGo",
+      contactInfo: "\u0421\u0431\u043E\u0440 \u0443 \u0433\u043B\u0430\u0432\u043D\u043E\u0433\u043E \u0432\u0445\u043E\u0434\u0430 \u0441 09:15, \u043E\u0440\u0438\u0435\u043D\u0442\u0438\u0440 \u2014 \u0431\u0430\u043D\u043D\u0435\u0440 VolnaGO",
       imageUrl: "/images/events/ecology.jpg",
       status: "published",
       description: "\u041F\u0440\u0438\u0441\u043E\u0435\u0434\u0438\u043D\u044F\u0439\u0442\u0435\u0441\u044C \u043A \u043F\u043E\u0441\u0430\u0434\u043A\u0435 150 \u0441\u0430\u0436\u0435\u043D\u0446\u0435\u0432 \u043A\u043B\u0451\u043D\u0430, \u0434\u0443\u0431\u0430 \u0438 \u044F\u0441\u0435\u043D\u044F. \u0414\u0435\u043D\u0434\u0440\u043E\u043B\u043E\u0433\u0438 \u0441\u0430\u0434\u0430 \u043F\u0440\u043E\u0432\u0435\u0434\u0443\u0442 \u043A\u0440\u0430\u0442\u043A\u0438\u0439 \u0438\u043D\u0441\u0442\u0440\u0443\u043A\u0442\u0430\u0436 \u043F\u043E \u043F\u0440\u0430\u0432\u0438\u043B\u044C\u043D\u043E\u0439 \u043F\u043E\u0441\u0430\u0434\u043A\u0435 \u0438 \u0443\u0445\u043E\u0434\u0443, \u0430 \u043F\u043E\u0441\u043B\u0435 \u0440\u0430\u0431\u043E\u0442\u044B \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u043E\u0432 \u0436\u0434\u0451\u0442 \u0433\u043E\u0440\u044F\u0447\u0438\u0439 \u0447\u0430\u0439 \u0438 \u0437\u043D\u0430\u043A\u043E\u043C\u0441\u0442\u0432\u043E \u0441 \u043A\u043E\u043C\u0430\u043D\u0434\u043E\u0439."
@@ -1614,10 +1614,17 @@ async function getDb() {
       const pool = new Pool({ connectionString: databaseUrl });
       const db2 = drizzleNeon(pool, { schema: schema_exports });
       const check2 = await pool.query(
-        `SELECT to_regclass('public.events') AS events_tbl, to_regclass('public.volunteer_invitations') AS inv_tbl`
+        `SELECT to_regclass('public.events') AS events_tbl, to_regclass('public.volunteer_invitations') AS inv_tbl, to_regclass('public.system_settings') AS settings_tbl`
       );
-      if (!check2.rows[0]?.events_tbl || !check2.rows[0]?.inv_tbl) {
-        console.log("[VolunGo DB] \u041F\u0440\u0438\u043C\u0435\u043D\u044F\u044E \u043D\u0435\u0434\u043E\u0441\u0442\u0430\u044E\u0449\u0438\u0435 SQL-\u043C\u0438\u0433\u0440\u0430\u0446\u0438\u0438 Neon...");
+      let needsMigration = !check2.rows[0]?.events_tbl || !check2.rows[0]?.inv_tbl;
+      if (!needsMigration && check2.rows[0]?.settings_tbl) {
+        const m04 = await pool.query(
+          `SELECT "key" FROM "system_settings" WHERE "key" = 'migration_0004_volnago' LIMIT 1`
+        );
+        if (m04.rows.length === 0) needsMigration = true;
+      }
+      if (needsMigration) {
+        console.log("[VolnaGO DB] \u041F\u0440\u0438\u043C\u0435\u043D\u044F\u044E \u043D\u0435\u0434\u043E\u0441\u0442\u0430\u044E\u0449\u0438\u0435 SQL-\u043C\u0438\u0433\u0440\u0430\u0446\u0438\u0438 Neon...");
         for (const mig of readMigrationFiles()) {
           await pool.query(mig.sql);
         }
@@ -1790,7 +1797,7 @@ function handleRouteError(res, err) {
     sendJson(res, 400, { error: "\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0438\u0434\u0435\u043D\u0442\u0438\u0444\u0438\u043A\u0430\u0442\u043E\u0440 \u0437\u0430\u043F\u0438\u0441\u0438", code: "INVALID_UUID" });
     return;
   }
-  console.error("[VolunGo API Error]", err instanceof Error ? err.message : "Unknown error");
+  console.error("[VolnaGO API Error]", err instanceof Error ? err.message : "Unknown error");
   sendJson(res, 500, {
     error: "\u041F\u0440\u043E\u0438\u0437\u043E\u0448\u043B\u0430 \u0432\u043D\u0443\u0442\u0440\u0435\u043D\u043D\u044F\u044F \u043E\u0448\u0438\u0431\u043A\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u043F\u043E\u0437\u0436\u0435.",
     code: "INTERNAL_ERROR"
@@ -1967,7 +1974,7 @@ function normalizeSocialUrl(raw, platform) {
 }
 var safeUrlSchema = z.string().trim().max(500).transform(normalizeOptionalUrl).refine(
   (v) => v === "" || v.startsWith("/") || v.startsWith("https://") || v.startsWith("http://"),
-  "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u0443\u044E \u0441\u0441\u044B\u043B\u043A\u0443 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, https://volungo.kg)"
+  "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u0443\u044E \u0441\u0441\u044B\u043B\u043A\u0443 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, https://volnago.kg)"
 );
 var safeImageSchema = z.string().trim().max(22e5, "\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0435. \u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0444\u0430\u0439\u043B \u043C\u0435\u043D\u044C\u0448\u0435\u0433\u043E \u0440\u0430\u0437\u043C\u0435\u0440\u0430.").refine(
   (v) => v === "" || v.startsWith("/") || v.startsWith("https://") || v.startsWith("http://") || /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v),
@@ -3258,7 +3265,7 @@ async function deleteEventForOrg(ownerUserId, eventId) {
 import { and as and5, desc as desc3, eq as eq6, ilike as ilike2, inArray as inArray2, or as or3, sql as sql5 } from "drizzle-orm";
 async function listOrganizations(params) {
   const db = await getDb();
-  const conditions = [];
+  const conditions = [eq6(schema_exports.organizations.verificationStatus, "verified")];
   if (params.search && params.search.trim()) {
     const q = `%${params.search.trim()}%`;
     conditions.push(
@@ -3271,9 +3278,6 @@ async function listOrganizations(params) {
   }
   if (params.city && params.city !== "all") {
     conditions.push(eq6(schema_exports.organizations.city, params.city));
-  }
-  if (params.verificationStatus && params.verificationStatus !== "all") {
-    conditions.push(eq6(schema_exports.organizations.verificationStatus, params.verificationStatus));
   }
   if (params.focusArea && params.focusArea !== "all") {
     conditions.push(sql5`${params.focusArea} = ANY(${schema_exports.organizations.focusAreas})`);
@@ -3862,7 +3866,7 @@ async function exportEventParticipantsCsv(orgOwnerUserId, eventId) {
   }
   const csv = `\uFEFF${lines.join("\r\n")}`;
   const safeSlug = event.slug.replace(/[^a-z0-9-_]/gi, "_").slice(0, 50);
-  return { filename: `volungo-${safeSlug}-participants.csv`, csv };
+  return { filename: `volnago-${safeSlug}-participants.csv`, csv };
 }
 async function hydrateApplications(rows, viewerIsOrg = false) {
   if (rows.length === 0) return [];
@@ -4326,14 +4330,17 @@ async function listPublicVolunteersForOrg(ownerUserId, params) {
       )
     ).groupBy(schema_exports.applications.volunteerUserId),
     db.select({
+      id: schema_exports.volunteerInvitations.id,
       volunteerUserId: schema_exports.volunteerInvitations.volunteerUserId,
-      eventId: schema_exports.volunteerInvitations.eventId
-    }).from(schema_exports.volunteerInvitations).where(
+      eventId: schema_exports.volunteerInvitations.eventId,
+      status: schema_exports.volunteerInvitations.status,
+      eventTitle: schema_exports.events.title
+    }).from(schema_exports.volunteerInvitations).innerJoin(schema_exports.events, eq9(schema_exports.volunteerInvitations.eventId, schema_exports.events.id)).where(
       and8(
         eq9(schema_exports.volunteerInvitations.organizationId, org.id),
-        inArray5(schema_exports.volunteerInvitations.status, ["pending", "accepted"])
+        inArray5(schema_exports.volunteerInvitations.status, ["pending", "accepted", "declined"])
       )
-    ),
+    ).orderBy(desc6(schema_exports.volunteerInvitations.createdAt)),
     orgEventIds.length > 0 ? db.select({
       volunteerUserId: schema_exports.applications.volunteerUserId,
       eventId: schema_exports.applications.eventId
@@ -4347,10 +4354,21 @@ async function listPublicVolunteersForOrg(ownerUserId, params) {
   const hoursMap = new Map(hoursAgg.map((h) => [h.userId, Math.round(h.totalHours * 10) / 10]));
   const completedMap = new Map(completedAgg.map((c) => [c.userId, c.count]));
   const invitedMap = /* @__PURE__ */ new Map();
+  const sentInvitationsMap = /* @__PURE__ */ new Map();
   for (const inv of orgInvites) {
-    const arr = invitedMap.get(inv.volunteerUserId) ?? [];
-    arr.push(inv.eventId);
-    invitedMap.set(inv.volunteerUserId, arr);
+    if (inv.status === "pending" || inv.status === "accepted") {
+      const arr = invitedMap.get(inv.volunteerUserId) ?? [];
+      arr.push(inv.eventId);
+      invitedMap.set(inv.volunteerUserId, arr);
+    }
+    const list = sentInvitationsMap.get(inv.volunteerUserId) ?? [];
+    list.push({
+      id: inv.id,
+      eventId: inv.eventId,
+      eventTitle: inv.eventTitle,
+      status: inv.status
+    });
+    sentInvitationsMap.set(inv.volunteerUserId, list);
   }
   const appliedMap = /* @__PURE__ */ new Map();
   for (const app of orgApps) {
@@ -4371,6 +4389,7 @@ async function listPublicVolunteersForOrg(ownerUserId, params) {
     confirmedHours: hoursMap.get(r.profile.userId) ?? 0,
     completedEvents: completedMap.get(r.profile.userId) ?? 0,
     invitedEventIds: invitedMap.get(r.profile.userId) ?? [],
+    sentInvitations: sentInvitationsMap.get(r.profile.userId) ?? [],
     appliedEventIds: appliedMap.get(r.profile.userId) ?? [],
     createdAt: r.userCreatedAt.toISOString()
   }));
@@ -4854,7 +4873,7 @@ async function verifyCertificateByCode(code) {
     throw new HttpError(404, "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435 \u0441 \u0442\u0430\u043A\u0438\u043C \u043A\u043E\u0434\u043E\u043C \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E", "CERTIFICATE_NOT_FOUND");
   }
   const r = rows[0];
-  const safeDisplayName = r.vpIsMinor && !r.vpIsPublic ? "\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A VolunGo (\u043F\u0440\u0438\u0432\u0430\u0442\u043D\u044B\u0439 \u043F\u0440\u043E\u0444\u0438\u043B\u044C)" : r.vpName || "\u0412\u043E\u043B\u043E\u043D\u0442\u0451\u0440 VolunGo";
+  const safeDisplayName = r.vpIsMinor && !r.vpIsPublic ? "\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A VolnaGO (\u043F\u0440\u0438\u0432\u0430\u0442\u043D\u044B\u0439 \u043F\u0440\u043E\u0444\u0438\u043B\u044C)" : r.vpName || "\u0412\u043E\u043B\u043E\u043D\u0442\u0451\u0440 VolnaGO";
   return {
     valid: r.hr.status === "confirmed",
     code: normalized,
@@ -4935,10 +4954,11 @@ async function createReview(volunteerUserId, input) {
     throw new HttpError(403, "\u041E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043E\u0442\u0437\u044B\u0432 \u043C\u043E\u0433\u0443\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0438 \u0434\u0430\u043D\u043D\u043E\u0433\u043E \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u044F", "FORBIDDEN");
   }
   const { app, event } = appRows[0];
-  if (app.status !== "completed" && !app.attendanceConfirmed) {
+  const eligible = app.status === "completed" || app.attendanceConfirmed || app.status === "accepted" && event.status === "completed";
+  if (!eligible) {
     throw new HttpError(
       400,
-      "\u041E\u0442\u0437\u044B\u0432 \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u043F\u043E\u0441\u043B\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u044F \u0432\u0430\u0448\u0435\u0433\u043E \u0443\u0447\u0430\u0441\u0442\u0438\u044F \u0432 \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0438",
+      "\u041E\u0442\u0437\u044B\u0432 \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0438\u044F \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u044F \u0438\u043B\u0438 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u044F \u0432\u0430\u0448\u0435\u0433\u043E \u0443\u0447\u0430\u0441\u0442\u0438\u044F",
       "PARTICIPATION_NOT_CONFIRMED"
     );
   }
@@ -4960,7 +4980,19 @@ async function createReview(volunteerUserId, input) {
     moderationStatus: "approved",
     isDemo: false
   }).returning();
-  const vp = await db.select().from(schema_exports.volunteerProfiles).where(eq11(schema_exports.volunteerProfiles.userId, volunteerUserId)).limit(1);
+  const [vp, orgRows] = await Promise.all([
+    db.select().from(schema_exports.volunteerProfiles).where(eq11(schema_exports.volunteerProfiles.userId, volunteerUserId)).limit(1),
+    db.select({ ownerUserId: schema_exports.organizations.ownerUserId }).from(schema_exports.organizations).where(eq11(schema_exports.organizations.id, event.organizationId)).limit(1)
+  ]);
+  if (orgRows[0]?.ownerUserId) {
+    await createNotification({
+      userId: orgRows[0].ownerUserId,
+      type: "new_review",
+      title: `\u041D\u043E\u0432\u044B\u0439 \u043E\u0442\u0437\u044B\u0432 (${input.rating}/5) \u043E \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0438`,
+      body: `${vp[0]?.displayName ?? "\u0412\u043E\u043B\u043E\u043D\u0442\u0451\u0440"} \u043E\u0441\u0442\u0430\u0432\u0438\u043B(\u0430) \u043E\u0442\u0437\u044B\u0432 \u043D\u0430 \xAB${event.title}\xBB. \u0420\u0435\u0439\u0442\u0438\u043D\u0433 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438 \u043E\u0431\u043D\u043E\u0432\u043B\u0451\u043D.`,
+      link: `/events/${event.slug}`
+    });
+  }
   return {
     id: created.id,
     authorUserId: created.authorUserId,
@@ -4985,6 +5017,16 @@ async function createReport(reporterUserId, input) {
     details: input.details,
     status: "open"
   }).returning({ id: schema_exports.reports.id });
+  const admins = await db.select({ id: schema_exports.users.id }).from(schema_exports.users).where(eq11(schema_exports.users.role, "admin"));
+  for (const admin of admins) {
+    await createNotification({
+      userId: admin.id,
+      type: "report_submitted",
+      title: `\u041D\u043E\u0432\u0430\u044F \u0436\u0430\u043B\u043E\u0431\u0430: ${input.reason}`,
+      body: input.details || "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043E\u0431\u0440\u0430\u0449\u0435\u043D\u0438\u0435 \u0432 \u0440\u0430\u0437\u0434\u0435\u043B\u0435 \xAB\u0416\u0430\u043B\u043E\u0431\u044B\xBB \u043A\u0430\u0431\u0438\u043D\u0435\u0442\u0430 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044F.",
+      link: "/founder?tab=reports"
+    });
+  }
   return created;
 }
 async function updateVolunteerProfile(volunteerUserId, input) {
@@ -5238,13 +5280,26 @@ async function adminVerifyOrganization(adminUserId, orgId, status, note) {
     userId: org.ownerUserId,
     type: "organization_verification",
     title: status === "verified" ? "\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0430" : status === "rejected" ? "\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438 \u043E\u0442\u043A\u043B\u043E\u043D\u0435\u043D\u0430" : "\u0421\u0442\u0430\u0442\u0443\u0441 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438 \u043E\u0431\u043D\u043E\u0432\u043B\u0451\u043D",
-    body: status === "verified" ? `\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \xAB${org.name}\xBB \u043F\u0440\u043E\u0448\u043B\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u043E\u043C VolunGo.` : note || `\u0421\u0442\u0430\u0442\u0443\u0441 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438 \xAB${org.name}\xBB \u0438\u0437\u043C\u0435\u043D\u0451\u043D \u043D\u0430 \xAB${status}\xBB.`,
+    body: status === "verified" ? `\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \xAB${org.name}\xBB \u043F\u0440\u043E\u0448\u043B\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u0435\u043C VolnaGO \u0438 \u0442\u0435\u043F\u0435\u0440\u044C \u043E\u0442\u043E\u0431\u0440\u0430\u0436\u0430\u0435\u0442\u0441\u044F \u0432 \u043F\u0443\u0431\u043B\u0438\u0447\u043D\u043E\u043C \u043A\u0430\u0442\u0430\u043B\u043E\u0433\u0435.` : note || `\u0421\u0442\u0430\u0442\u0443\u0441 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438 \xAB${org.name}\xBB \u0438\u0437\u043C\u0435\u043D\u0451\u043D \u043D\u0430 \xAB${status}\xBB.`,
     link: "/dashboard/organization"
   });
   await logAdminAction(adminUserId, "verify_organization", "organization", orgId, {
     organizationName: org.name,
     verificationStatus: status,
     note
+  });
+}
+async function adminDeleteOrganization(adminUserId, orgId) {
+  const db = await getDb();
+  const rows = await db.select().from(schema_exports.organizations).where(eq12(schema_exports.organizations.id, orgId)).limit(1);
+  if (rows.length === 0) {
+    throw new HttpError(404, "\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430", "ORG_NOT_FOUND");
+  }
+  const org = rows[0];
+  await db.delete(schema_exports.organizations).where(eq12(schema_exports.organizations.id, orgId));
+  await logAdminAction(adminUserId, "delete_organization", "organization", orgId, {
+    organizationName: org.name,
+    slug: org.slug
   });
 }
 async function adminModerateEvent(adminUserId, eventId, status, reason) {
@@ -5751,6 +5806,12 @@ async function handleApiRequest(req, res) {
         body.verificationStatus,
         body.verificationNote
       );
+      return sendJson(res, 200, { ok: true });
+    }
+    params = matchPath(pathname, "/api/admin/organizations/:orgId");
+    if (params && method === "DELETE") {
+      const admin = await requireRole(req, ["admin"]);
+      await adminDeleteOrganization(admin.userId, params.orgId);
       return sendJson(res, 200, { ok: true });
     }
     params = matchPath(pathname, "/api/admin/events/:eventId/moderate");

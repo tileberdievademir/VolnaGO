@@ -98,6 +98,7 @@ import {
   markNotificationRead,
 } from './services/notifications.service';
 import {
+  adminDeleteOrganization,
   adminModerateEvent,
   adminModerateReview,
   adminResolveReport,
@@ -583,6 +584,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         body.verificationStatus,
         body.verificationNote,
       );
+      return sendJson(res, 200, { ok: true });
+    }
+
+    params = matchPath(pathname, '/api/admin/organizations/:orgId');
+    if (params && method === 'DELETE') {
+      const admin = await requireRole(req, ['admin']);
+      await adminDeleteOrganization(admin.userId, params.orgId);
       return sendJson(res, 200, { ok: true });
     }
 

@@ -16,6 +16,7 @@ import {
   Phone,
   Shield,
   ShieldCheck,
+  Trash2,
   Users,
   XCircle,
 } from 'lucide-react';
@@ -177,6 +178,19 @@ export function AdminDashboardPage() {
       await load();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Ошибка обновления организации', 'error');
+    }
+  };
+
+  const deleteOrg = async (orgId: string, orgName: string) => {
+    if (!window.confirm(`Удалить организацию «${orgName}» и все её мероприятия безвозвратно?`)) {
+      return;
+    }
+    try {
+      await apiRequest(`/api/admin/organizations/${orgId}`, { method: 'DELETE' });
+      notify(`Организация «${orgName}» удалена`, 'info');
+      await load();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Ошибка удаления организации', 'error');
     }
   };
 
@@ -477,6 +491,15 @@ export function AdminDashboardPage() {
                               Отклонить
                             </Button>
                           )}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/15"
+                            onClick={() => deleteOrg(org.id, org.name)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Удалить
+                          </Button>
                         </div>
                       </div>
 

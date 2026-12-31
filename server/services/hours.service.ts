@@ -275,8 +275,8 @@ export async function verifyCertificateByCode(code: string): Promise<Certificate
   // Protect minor / private volunteer identity on public verification while showing valid name if public
   const safeDisplayName =
     r.vpIsMinor && !r.vpIsPublic
-      ? 'Участник VolunGo (приватный профиль)'
-      : r.vpName || 'Волонтёр VolunGo';
+      ? 'Участник VolnaGO (приватный профиль)'
+      : r.vpName || 'Волонтёр VolnaGO';
 
   return {
     valid: r.hr.status === 'confirmed',

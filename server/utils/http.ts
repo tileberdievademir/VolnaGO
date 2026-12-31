@@ -143,7 +143,7 @@ export function handleRouteError(res: ServerResponse, err: unknown): void {
     return;
   }
 
-  console.error('[VolunGo API Error]', err instanceof Error ? err.message : 'Unknown error');
+  console.error('[VolnaGO API Error]', err instanceof Error ? err.message : 'Unknown error');
   sendJson(res, 500, {
     error: 'Произошла внутренняя ошибка сервера. Попробуйте позже.',
     code: 'INTERNAL_ERROR',

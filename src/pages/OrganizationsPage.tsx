@@ -21,7 +21,6 @@ export function OrganizationsPage() {
   const [search, setSearch] = useState('');
   const [city, setCity] = useState('all');
   const [focusArea, setFocusArea] = useState('all');
-  const [verificationStatus, setVerificationStatus] = useState('all');
 
   const [orgs, setOrgs] = useState<OrganizationSummaryDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +30,7 @@ export function OrganizationsPage() {
     setLoading(true);
     setError(null);
     try {
-      const qs = buildQueryString({ search, city, focusArea, verificationStatus });
+      const qs = buildQueryString({ search, city, focusArea });
       const res = await apiRequest<{ organizations: OrganizationSummaryDTO[] }>(
         `/api/organizations${qs}`,
       );
@@ -41,7 +40,7 @@ export function OrganizationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, city, focusArea, verificationStatus]);
+  }, [search, city, focusArea]);
 
   useEffect(() => {
     void load();
@@ -49,15 +48,12 @@ export function OrganizationsPage() {
 
   const verifiedCount = orgs.filter((o) => o.verificationStatus === 'verified').length;
   const totalEventsCount = orgs.reduce((sum, o) => sum + o.eventsCount, 0);
-  const hasFilters = Boolean(
-    search.trim() || city !== 'all' || focusArea !== 'all' || verificationStatus !== 'all',
-  );
+  const hasFilters = Boolean(search.trim() || city !== 'all' || focusArea !== 'all');
 
   const resetFilters = () => {
     setSearch('');
     setCity('all');
     setFocusArea('all');
-    setVerificationStatus('all');
   };
 
   return (
@@ -128,7 +124,7 @@ export function OrganizationsPage() {
 
       {/* Filters Card */}
       <Card className="mb-6 p-4 sm:p-6">
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="org-search" className="mb-1.5 block text-sm font-medium text-ink">
               Поиск организации
@@ -166,16 +162,6 @@ export function OrganizationsPage() {
                 {c.name}
               </option>
             ))}
-          </Select>
-
-          <Select
-            label="Статус проверки"
-            value={verificationStatus}
-            onChange={(e) => setVerificationStatus(e.target.value)}
-          >
-            <option value="all">Любой статус</option>
-            <option value="verified">Проверено</option>
-            <option value="pending">На проверке</option>
           </Select>
         </div>
 

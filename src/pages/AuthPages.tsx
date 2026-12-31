@@ -319,8 +319,8 @@ export function RegisterPage() {
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder={
                 accountType === 'organization'
-                  ? 'Например: Фонд «Добрый Бишкек»'
-                  : 'Например: Азамат Касымов'
+                  ? 'Название организации или фонда'
+                  : 'Ваше имя и фамилия'
               }
             />
 
@@ -343,7 +343,7 @@ export function RegisterPage() {
                   type="tel"
                   value={orgPhone}
                   onChange={(e) => setOrgPhone(e.target.value)}
-                  placeholder="+996 555 123 456"
+                  placeholder="+996 XXX XXX XXX"
                 />
 
                 <Textarea

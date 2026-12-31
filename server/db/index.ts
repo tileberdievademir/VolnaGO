@@ -62,11 +62,22 @@ export async function getDb(): Promise<VolungoDb> {
       const db = drizzleNeon(pool, { schema });
 
       // On a brand-new or unmigrated Neon database, auto-apply idempotent SQL migrations and starter seed once
-      const check = await pool.query<{ events_tbl: string | null; inv_tbl: string | null }>(
-        `SELECT to_regclass('public.events') AS events_tbl, to_regclass('public.volunteer_invitations') AS inv_tbl`,
+      const check = await pool.query<{
+        events_tbl: string | null;
+        inv_tbl: string | null;
+        settings_tbl: string | null;
+      }>(
+        `SELECT to_regclass('public.events') AS events_tbl, to_regclass('public.volunteer_invitations') AS inv_tbl, to_regclass('public.system_settings') AS settings_tbl`,
       );
-      if (!check.rows[0]?.events_tbl || !check.rows[0]?.inv_tbl) {
-        console.log('[VolunGo DB] Применяю недостающие SQL-миграции Neon...');
+      let needsMigration = !check.rows[0]?.events_tbl || !check.rows[0]?.inv_tbl;
+      if (!needsMigration && check.rows[0]?.settings_tbl) {
+        const m04 = await pool.query<{ key: string }>(
+          `SELECT "key" FROM "system_settings" WHERE "key" = 'migration_0004_volnago' LIMIT 1`,
+        );
+        if (m04.rows.length === 0) needsMigration = true;
+      }
+      if (needsMigration) {
+        console.log('[VolnaGO DB] Применяю недостающие SQL-миграции Neon...');
         for (const mig of readMigrationFiles()) {
           await pool.query(mig.sql);
         }
