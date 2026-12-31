@@ -251,8 +251,12 @@ export async function getAdminOverview() {
     ),
     categories: catsList,
     founderSecurity: {
-      hasCustomAccessKey: Boolean((process.env.FOUNDER_ACCESS_KEY || '').trim()),
-      hasPinnedFounderEmail: Boolean((process.env.FOUNDER_EMAIL || '').trim()),
+      hasCustomAccessKey: Object.entries(process.env).some(
+        ([k, v]) => k.toLowerCase() === 'founder_access_key' && Boolean(v?.trim()),
+      ),
+      hasPinnedFounderEmail: Object.entries(process.env).some(
+        ([k, v]) => k.toLowerCase() === 'founder_email' && Boolean(v?.trim()),
+      ),
     },
     auditLogs: auditList.map(
       (a): AdminAuditLogDTO => ({

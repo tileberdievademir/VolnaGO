@@ -349,12 +349,24 @@ function timingSafeMatch(input: string, expected: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+function getEnvCaseInsensitive(targetName: string): string {
+  const direct = process.env[targetName];
+  if (direct && direct.trim()) return direct.trim();
+  const lower = targetName.toLowerCase();
+  for (const [k, v] of Object.entries(process.env)) {
+    if (k.toLowerCase() === lower && v && v.trim()) {
+      return v.trim();
+    }
+  }
+  return '';
+}
+
 export async function authenticateFounder(
   res: ServerResponse,
   input: { email: string; password: string; accessKey: string },
   userAgent?: string,
 ): Promise<AuthUser> {
-  const configuredKey = (process.env.FOUNDER_ACCESS_KEY || '').trim();
+  const configuredKey = getEnvCaseInsensitive('FOUNDER_ACCESS_KEY');
   const isProd = process.env.NODE_ENV === 'production';
 
   if (isProd && !configuredKey) {
@@ -371,7 +383,7 @@ export async function authenticateFounder(
   }
 
   const normalizedEmail = input.email.toLowerCase().trim();
-  const pinnedEmail = (process.env.FOUNDER_EMAIL || '').toLowerCase().trim();
+  const pinnedEmail = getEnvCaseInsensitive('FOUNDER_EMAIL').toLowerCase();
   if (pinnedEmail && normalizedEmail !== pinnedEmail) {
     throw new HttpError(
       403,

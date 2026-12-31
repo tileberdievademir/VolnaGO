@@ -2520,8 +2520,19 @@ function timingSafeMatch(input, expected) {
   if (a.length !== b.length) return false;
   return crypto3.timingSafeEqual(a, b);
 }
+function getEnvCaseInsensitive(targetName) {
+  const direct = process.env[targetName];
+  if (direct && direct.trim()) return direct.trim();
+  const lower = targetName.toLowerCase();
+  for (const [k, v] of Object.entries(process.env)) {
+    if (k.toLowerCase() === lower && v && v.trim()) {
+      return v.trim();
+    }
+  }
+  return "";
+}
 async function authenticateFounder(res, input, userAgent) {
-  const configuredKey = (process.env.FOUNDER_ACCESS_KEY || "").trim();
+  const configuredKey = getEnvCaseInsensitive("FOUNDER_ACCESS_KEY");
   const isProd = process.env.NODE_ENV === "production";
   if (isProd && !configuredKey) {
     throw new HttpError(
@@ -2535,7 +2546,7 @@ async function authenticateFounder(res, input, userAgent) {
     throw new HttpError(403, "\u041D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u0441\u0435\u043A\u0440\u0435\u0442\u043D\u044B\u0439 \u043A\u043B\u044E\u0447 \u0441\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044F", "INVALID_FOUNDER_KEY");
   }
   const normalizedEmail = input.email.toLowerCase().trim();
-  const pinnedEmail = (process.env.FOUNDER_EMAIL || "").toLowerCase().trim();
+  const pinnedEmail = getEnvCaseInsensitive("FOUNDER_EMAIL").toLowerCase();
   if (pinnedEmail && normalizedEmail !== pinnedEmail) {
     throw new HttpError(
       403,
@@ -5190,8 +5201,12 @@ async function getAdminOverview() {
     ),
     categories: catsList,
     founderSecurity: {
-      hasCustomAccessKey: Boolean((process.env.FOUNDER_ACCESS_KEY || "").trim()),
-      hasPinnedFounderEmail: Boolean((process.env.FOUNDER_EMAIL || "").trim())
+      hasCustomAccessKey: Object.entries(process.env).some(
+        ([k, v]) => k.toLowerCase() === "founder_access_key" && Boolean(v?.trim())
+      ),
+      hasPinnedFounderEmail: Object.entries(process.env).some(
+        ([k, v]) => k.toLowerCase() === "founder_email" && Boolean(v?.trim())
+      )
     },
     auditLogs: auditList.map(
       (a) => ({
