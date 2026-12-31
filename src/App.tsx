@@ -9,6 +9,7 @@ import { EventsPage } from '@/pages/EventsPage';
 import { EventDetailPage } from '@/pages/EventDetailPage';
 import { OrganizationsPage } from '@/pages/OrganizationsPage';
 import { OrganizationDetailPage } from '@/pages/OrganizationDetailPage';
+import { VolunteersPage } from '@/pages/VolunteersPage';
 import { RatingPage } from '@/pages/RatingPage';
 import {
   ForgotPasswordPage,
@@ -37,6 +38,14 @@ export function App() {
                 <Route path="/events/:slug" element={<EventDetailPage />} />
                 <Route path="/organizations" element={<OrganizationsPage />} />
                 <Route path="/organizations/:slug" element={<OrganizationDetailPage />} />
+                <Route
+                  path="/volunteers"
+                  element={
+                    <ProtectedRoute allowedRoles={['organization']}>
+                      <VolunteersPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/rating" element={<RatingPage />} />
 
                 <Route path="/certificates/:code" element={<CertificatePage />} />

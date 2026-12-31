@@ -6,7 +6,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { Button } from '@/components/ui';
 
-const navLinks = [
+const baseNavLinks = [
   { to: '/', label: 'Главная', end: true },
   { to: '/events', label: 'Мероприятия' },
   { to: '/organizations', label: 'Организации' },
@@ -20,6 +20,18 @@ export function Navbar() {
   const { notify } = useToast();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navLinks =
+    user?.role === 'organization'
+      ? [
+          baseNavLinks[0],
+          baseNavLinks[1],
+          baseNavLinks[2],
+          { to: '/volunteers', label: 'Волонтёры' },
+          baseNavLinks[3],
+          baseNavLinks[4],
+        ]
+      : baseNavLinks;
 
   const dashboardPath =
     user?.role === 'admin'

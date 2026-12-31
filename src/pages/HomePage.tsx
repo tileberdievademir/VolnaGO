@@ -9,6 +9,7 @@ import {
   Clock,
   Compass,
   HeartHandshake,
+  MapPin,
   Search,
   ShieldCheck,
   Sparkles,
@@ -16,16 +17,18 @@ import {
   Users,
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
-import { pluralizeRu } from '@/lib/format';
+import { formatHours, pluralizeRu } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
 import type {
   EventCardDTO,
   OrganizationSummaryDTO,
   PaginatedResponse,
   PlatformStatsDTO,
+  PublicVolunteerDTO,
 } from '@shared/types';
-import { DEFAULT_CATEGORIES } from '@shared/constants';
+import { DEFAULT_CATEGORIES, getCategoryName } from '@shared/constants';
 import {
+  Badge,
   Button,
   Card,
   EmptyState,
@@ -36,9 +39,9 @@ import {
 import { EventCard } from '@/components/EventCard';
 import { OrganizationCard } from '@/components/OrganizationCard';
 
-type HomeSectionTab = 'events' | 'organizations' | 'how' | 'about';
+type HomeSectionTab = 'events' | 'organizations' | 'volunteers' | 'how' | 'about';
 
-const HOME_TABS: { key: HomeSectionTab; label: string; icon: typeof CalendarCheck }[] = [
+const BASE_HOME_TABS: { key: HomeSectionTab; label: string; icon: typeof CalendarCheck }[] = [
   { key: 'events', label: 'Мероприятия', icon: CalendarCheck },
   { key: 'organizations', label: 'Организации', icon: Building2 },
   { key: 'how', label: 'Как это работает', icon: Compass },
@@ -109,8 +112,20 @@ export function HomePage() {
   const [stats, setStats] = useState<PlatformStatsDTO | null>(null);
   const [events, setEvents] = useState<EventCardDTO[]>([]);
   const [organizations, setOrganizations] = useState<OrganizationSummaryDTO[]>([]);
+  const [volunteers, setVolunteers] = useState<PublicVolunteerDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const isOrganization = user?.role === 'organization';
+  const homeTabs = isOrganization
+    ? [
+        BASE_HOME_TABS[0],
+        BASE_HOME_TABS[1],
+        { key: 'volunteers' as const, label: 'Волонтёры', icon: Users },
+        BASE_HOME_TABS[2],
+        BASE_HOME_TABS[3],
+      ]
+    : BASE_HOME_TABS;
 
   const loadData = async () => {
     setLoading(true);
@@ -134,6 +149,22 @@ export function HomePage() {
   useEffect(() => {
     void loadData();
   }, []);
+
+  useEffect(() => {
+    if (!isOrganization) {
+      setVolunteers([]);
+      if (activeTab === 'volunteers') setActiveTab('events');
+      return;
+    }
+    void apiRequest<{ volunteers: PublicVolunteerDTO[] }>('/api/organization/volunteers')
+      .then((res) => setVolunteers(res.volunteers.slice(0, 6)))
+      .catch((err) => {
+        console.warn(
+          '[VolnaGO HomePage] Не удалось загрузить превью каталога волонтёров:',
+          err instanceof Error ? err.message : err,
+        );
+      });
+  }, [isOrganization, activeTab]);
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -217,9 +248,9 @@ export function HomePage() {
                       <ArrowRight className="h-5 w-5" />
                     </Button>
                   </Link>
-                  <Link to="/dashboard/organization?tab=volunteers">
+                  <Link to="/volunteers">
                     <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                      Найти волонтёров
+                      Каталог волонтёров
                     </Button>
                   </Link>
                 </>
@@ -334,7 +365,7 @@ export function HomePage() {
               aria-label="Разделы главной страницы"
               className="glass-surface inline-flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-surface-border p-1.5 shadow-soft"
             >
-              {HOME_TABS.map((tab) => {
+              {homeTabs.map((tab) => {
                 const isActive = activeTab === tab.key;
                 return (
                   <button
@@ -368,6 +399,14 @@ export function HomePage() {
               <Link to="/organizations">
                 <Button variant="outline" size="sm">
                   Все организации
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            )}
+            {activeTab === 'volunteers' && isOrganization && (
+              <Link to="/volunteers">
+                <Button variant="outline" size="sm">
+                  Открыть каталог волонтёров
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -476,6 +515,81 @@ export function HomePage() {
             </div>
           )}
 
+          {/* TAB 2.5: VOLUNTEERS (strictly for organizations) */}
+          {activeTab === 'volunteers' && isOrganization && (
+            <div key="tab-volunteers" className="animate-tab-in">
+              {volunteers.length === 0 ? (
+                <EmptyState
+                  title="Открытые профили волонтёров скоро появятся"
+                  description="Как только волонтёры зарегистрируются и откроют профиль, вы сможете находить их здесь и приглашать на мероприятия."
+                  action={
+                    <Link to="/volunteers">
+                      <Button>Перейти в каталог волонтёров</Button>
+                    </Link>
+                  }
+                />
+              ) : (
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {volunteers.map((vol) => (
+                    <Card key={vol.userId} className="flex flex-col justify-between p-5">
+                      <div>
+                        <div className="flex items-start gap-3.5">
+                          {vol.avatarUrl ? (
+                            <img
+                              src={vol.avatarUrl}
+                              alt={vol.displayName}
+                              className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-700 to-brand-500 font-display text-base font-extrabold text-white">
+                              {vol.displayName.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate text-base font-bold text-ink">
+                              {vol.displayName}
+                            </h3>
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted">
+                              <MapPin className="h-3.5 w-3.5 text-brand-600" />
+                              {vol.city}
+                            </p>
+                          </div>
+                        </div>
+
+                        {vol.bio && (
+                          <p className="mt-3 line-clamp-2 text-sm text-ink-secondary">{vol.bio}</p>
+                        )}
+
+                        {vol.volunteerDirections.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {vol.volunteerDirections.slice(0, 3).map((d) => (
+                              <Badge key={d} variant="brand">
+                                {getCategoryName(d)}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-surface-border pt-3 text-xs">
+                        <span className="font-semibold text-brand-700 dark:text-brand-300">
+                          {formatHours(vol.confirmedHours)} • {vol.completedEvents}{' '}
+                          {pluralizeRu(vol.completedEvents, 'событие', 'события', 'событий')}
+                        </span>
+                        <Link
+                          to="/volunteers"
+                          className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                        >
+                          Пригласить →
+                        </Link>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB 3: HOW IT WORKS */}
           {activeTab === 'how' && (
             <div key="tab-how" className="animate-tab-in space-y-6">
@@ -550,13 +664,13 @@ export function HomePage() {
                             Создать мероприятие
                           </Button>
                         </Link>
-                        <Link to="/dashboard/organization?tab=volunteers">
+                        <Link to="/volunteers">
                           <Button
                             variant="outline"
                             size="lg"
                             className="w-full border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:w-auto"
                           >
-                            База волонтёров
+                            Каталог волонтёров
                           </Button>
                         </Link>
                       </>

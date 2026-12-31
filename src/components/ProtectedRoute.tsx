@@ -29,7 +29,7 @@ export function ProtectedRoute({
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     const fallback =
       user.role === 'admin'
-        ? '/admin'
+        ? '/founder'
         : user.role === 'organization'
           ? '/dashboard/organization'
           : '/dashboard/volunteer';

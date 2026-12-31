@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 export function Footer() {
+  const { user } = useAuth();
   return (
     <footer className="no-print border-t border-surface-border bg-white/65 backdrop-blur-md transition-colors duration-300 dark:bg-[#0d1612]/80">
       <div className="container-page py-12">
@@ -38,6 +40,13 @@ export function Footer() {
                   Организации и фонды
                 </Link>
               </li>
+              {user?.role === 'organization' && (
+                <li>
+                  <Link to="/volunteers" className="hover:text-brand-600 dark:hover:text-brand-300">
+                    Каталог волонтёров
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link to="/rating" className="hover:text-brand-600 dark:hover:text-brand-300">
                   Рейтинг волонтёров

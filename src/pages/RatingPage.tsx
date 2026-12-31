@@ -85,11 +85,11 @@ export function RatingPage() {
         )}
         {user?.role === 'organization' && (
           <Link
-            to="/dashboard/organization?tab=volunteers"
+            to="/volunteers"
             className="btn-tactile glass-surface inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-300/80 px-3.5 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-400/35 dark:text-brand-200 dark:hover:bg-brand-500/25"
           >
             <UserPlus className="h-4 w-4" />
-            Пригласить волонтёров
+            Каталог волонтёров
           </Link>
         )}
       </Card>
