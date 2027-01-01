@@ -53,7 +53,10 @@ export async function getPlatformStats(): Promise<PlatformStatsDTO> {
     db
       .select({ c: sql<number>`count(*)::int` })
       .from(schema.organizations)
-      .where(eq(schema.organizations.verificationStatus, 'verified')),
+      .innerJoin(schema.users, eq(schema.organizations.ownerUserId, schema.users.id))
+      .where(
+        sql`${schema.organizations.verificationStatus} = 'verified' AND ${schema.users.isBlocked} = false`,
+      ),
     db
       .select({ c: sql<number>`count(*)::int` })
       .from(schema.organizations)
@@ -61,7 +64,11 @@ export async function getPlatformStats(): Promise<PlatformStatsDTO> {
     db
       .select({ c: sql<number>`count(*)::int` })
       .from(schema.events)
-      .where(sql`${schema.events.status} IN ('published', 'completed')`),
+      .innerJoin(schema.organizations, eq(schema.events.organizationId, schema.organizations.id))
+      .innerJoin(schema.users, eq(schema.organizations.ownerUserId, schema.users.id))
+      .where(
+        sql`${schema.events.status} IN ('published', 'completed') AND ${schema.organizations.verificationStatus} != 'rejected' AND ${schema.users.isBlocked} = false`,
+      ),
     db
       .select({ c: sql<number>`count(*)::int` })
       .from(schema.events)
@@ -386,15 +393,25 @@ export async function adminDeleteOrganization(
 ): Promise<void> {
   const db = await getDb();
   const rows = await db
-    .select()
+    .select({
+      org: schema.organizations,
+      ownerRole: schema.users.role,
+    })
     .from(schema.organizations)
+    .innerJoin(schema.users, eq(schema.organizations.ownerUserId, schema.users.id))
     .where(eq(schema.organizations.id, orgId))
     .limit(1);
   if (rows.length === 0) {
     throw new HttpError(404, 'Организация не найдена', 'ORG_NOT_FOUND');
   }
-  const org = rows[0];
-  await db.delete(schema.organizations).where(eq(schema.organizations.id, orgId));
+  const { org, ownerRole } = rows[0];
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.organizations).where(eq(schema.organizations.id, orgId));
+    // Also remove the owning organization user account so no orphan role='organization' account remains
+    if (ownerRole === 'organization') {
+      await tx.delete(schema.users).where(eq(schema.users.id, org.ownerUserId));
+    }
+  });
   await logAdminAction(adminUserId, 'delete_organization', 'organization', orgId, {
     organizationName: org.name,
     slug: org.slug,

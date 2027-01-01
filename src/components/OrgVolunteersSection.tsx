@@ -65,7 +65,13 @@ export function OrgVolunteersSection({
   const [inviteError, setInviteError] = useState<string | null>(null);
 
   const openPublishedEvents = useMemo(
-    () => events.filter((e) => e.status === 'published' && e.spotsLeft > 0),
+    () =>
+      events.filter(
+        (e) =>
+          e.status === 'published' &&
+          e.spotsLeft > 0 &&
+          new Date(e.endAt).getTime() > Date.now(),
+      ),
     [events],
   );
 

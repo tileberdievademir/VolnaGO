@@ -324,18 +324,23 @@ export function EventDetailPage() {
 
   const app = event.myApplication;
   const waitlist = event.myWaitlist;
-  const hasActiveApplication =
+  const isEventEnded = new Date(event.endAt).getTime() <= Date.now();
+  const isOpenForSignup = event.status === 'published' && !isEventEnded;
+  const hasParticipantApplication =
+    app &&
+    (app.status === 'pending' || app.status === 'accepted' || app.status === 'completed');
+  const hasNonWithdrawnApplication =
     app && app.status !== 'cancelled' && app.status !== 'withdrawn';
   const canApply =
-    event.status === 'published' &&
+    isOpenForSignup &&
     event.spotsLeft > 0 &&
     user?.role === 'volunteer' &&
-    !hasActiveApplication;
+    !hasNonWithdrawnApplication;
   const canJoinWaitlist =
-    event.status === 'published' &&
+    isOpenForSignup &&
     event.spotsLeft === 0 &&
     user?.role === 'volunteer' &&
-    !hasActiveApplication &&
+    !hasNonWithdrawnApplication &&
     !waitlist;
 
   const canCancel =
@@ -416,8 +421,8 @@ export function EventDetailPage() {
             </div>
           </div>
 
-          {/* Participant Info Block + Checklist (shown after successful application) */}
-          {hasActiveApplication && app && (
+          {/* Participant Info Block + Checklist (shown only for pending/accepted/completed applications) */}
+          {hasParticipantApplication && app && (
             <Card className="border-brand-200/80 bg-brand-50/50 p-6 dark:border-brand-400/30 dark:bg-brand-500/10">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -478,8 +483,8 @@ export function EventDetailPage() {
                 )}
                 {!app.coordinatorSummary && (
                   <div className="sm:col-span-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
-                    Ваша заявка рассматривается организацией. Прямые контакты координатора откроются
-                    сразу после одобрения заявки.
+                    Ваша заявка находится на рассмотрении организацией. После одобрения вы
+                    попадёте в список участников; контакты координатора доступны в блоке ниже.
                   </div>
                 )}
               </div>
@@ -847,12 +852,18 @@ export function EventDetailPage() {
 
             {/* Primary CTA: Apply / Waitlist / Application status */}
             <div className="mt-6 space-y-3 border-t border-surface-border pt-5">
-              {hasActiveApplication && app ? (
+              {hasNonWithdrawnApplication && app ? (
                 <div className="space-y-3 rounded-xl bg-surface-muted p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-ink">Ваша заявка:</span>
                     <ApplicationStatusBadge status={app.status} />
                   </div>
+                  {app.status === 'rejected' && (
+                    <p className="text-xs text-ink-muted">
+                      Организация не смогла принять заявку на это мероприятие. Вы можете выбрать
+                      другие открытые события в каталоге.
+                    </p>
+                  )}
                   {app.attendanceStatus === 'present' && (
                     <div className="flex items-center gap-2 text-xs font-semibold text-brand-700">
                       <CheckCircle2 className="h-4 w-4" />
@@ -927,7 +938,7 @@ export function EventDetailPage() {
                     </Button>
                   )}
                 </div>
-              ) : !user ? (
+              ) : !user && isOpenForSignup ? (
                 <div className="space-y-2.5">
                   <Link to="/login" state={{ from: `/events/${event.slug}` }}>
                     <Button className="w-full" size="lg">
@@ -941,7 +952,7 @@ export function EventDetailPage() {
                     </Link>
                   </p>
                 </div>
-              ) : user.role === 'organization' && user.organization?.id === event.organizationId ? (
+              ) : user?.role === 'organization' && user.organization?.id === event.organizationId ? (
                 <div className="space-y-2.5">
                   <p className="rounded-xl bg-brand-50/70 p-3 text-center text-xs font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-200">
                     Это мероприятие вашей организации
@@ -957,7 +968,7 @@ export function EventDetailPage() {
                     </Button>
                   </Link>
                 </div>
-              ) : user.role === 'organization' ? (
+              ) : user?.role === 'organization' ? (
                 <div className="space-y-2.5">
                   <p className="rounded-xl bg-surface-muted p-3 text-center text-xs text-ink-muted">
                     Вы вошли как организация. Чтобы создать своё событие или пригласить волонтёров,
@@ -969,10 +980,10 @@ export function EventDetailPage() {
                     </Button>
                   </Link>
                 </div>
-              ) : user.role === 'admin' ? (
-                <Link to="/admin" className="block">
+              ) : user?.role === 'admin' ? (
+                <Link to="/founder" className="block">
                   <Button variant="outline" className="w-full" size="md">
-                    Панель администратора
+                    Кабинет создателя
                   </Button>
                 </Link>
               ) : canApply ? (
@@ -991,8 +1002,8 @@ export function EventDetailPage() {
               ) : (
                 <div className="space-y-2.5">
                   <div className="rounded-xl bg-surface-muted p-3.5 text-center text-xs font-medium text-ink-secondary">
-                    {event.status === 'completed'
-                      ? 'Это мероприятие уже завершено — набор закрыт.'
+                    {event.status === 'completed' || isEventEnded
+                      ? 'Это мероприятие уже завершилось — набор закрыт.'
                       : event.status === 'cancelled'
                         ? 'Мероприятие отменено организатором.'
                         : event.status === 'archived'
@@ -1130,7 +1141,7 @@ export function EventDetailPage() {
             placeholder="Кратко расскажите о себе, опыте или задайте вопрос координатору..."
           />
 
-          {(event.requiresParentalConsent || user?.volunteerProfile?.isMinor) && (
+          {user?.volunteerProfile?.isMinor && (
             <label className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-100">
               <input
                 type="checkbox"
@@ -1141,7 +1152,7 @@ export function EventDetailPage() {
               />
               <span>
                 Подтверждаю соответствие возрастным требованиям ({event.minAge}+) и наличие согласия
-                родителей или законных представителей (если мне меньше 18 лет).
+                родителей или законных представителей на участие в мероприятии.
               </span>
             </label>
           )}

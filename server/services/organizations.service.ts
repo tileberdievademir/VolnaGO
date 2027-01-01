@@ -24,8 +24,11 @@ export async function listOrganizations(params: {
   verificationStatus?: string;
 }): Promise<OrganizationSummaryDTO[]> {
   const db = await getDb();
-  // Public directory strictly shows only verified organizations approved by platform founder/admin
-  const conditions = [eq(schema.organizations.verificationStatus, 'verified')];
+  // Public directory strictly shows only verified organizations with active (non-blocked) owners
+  const conditions = [
+    eq(schema.organizations.verificationStatus, 'verified'),
+    eq(schema.users.isBlocked, false),
+  ];
 
   if (params.search && params.search.trim()) {
     const q = `%${params.search.trim()}%`;
@@ -47,14 +50,16 @@ export async function listOrganizations(params: {
   }
 
   const rows = await db
-    .select()
+    .select({ org: schema.organizations })
     .from(schema.organizations)
+    .innerJoin(schema.users, eq(schema.organizations.ownerUserId, schema.users.id))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(schema.organizations.createdAt));
 
   if (rows.length === 0) return [];
 
-  const orgIds = rows.map((o) => o.id);
+  const orgRows = rows.map((r) => r.org);
+  const orgIds = orgRows.map((o) => o.id);
 
   const eventCounts = await db
     .select({
@@ -88,7 +93,7 @@ export async function listOrganizations(params: {
   const eventCountMap = new Map(eventCounts.map((e) => [e.organizationId, e.count]));
   const reviewMap = new Map(reviewStats.map((r) => [r.organizationId, r]));
 
-  return rows.map((o) => {
+  return orgRows.map((o) => {
     const rev = reviewMap.get(o.id);
     return {
       id: o.id,
@@ -143,7 +148,10 @@ export async function getProtectedOrganizationContacts(
   };
 }
 
-export async function getOrganizationBySlug(slug: string): Promise<{
+export async function getOrganizationBySlug(
+  slug: string,
+  viewer: SessionContext | null = null,
+): Promise<{
   organization: OrganizationSummaryDTO;
   events: EventCardDTO[];
   reviews: ReviewDTO[];
@@ -151,8 +159,9 @@ export async function getOrganizationBySlug(slug: string): Promise<{
   const db = await getDb();
   const normalizedSlug = slug.replace(/-demo$/, '');
   const rows = await db
-    .select()
+    .select({ org: schema.organizations, ownerBlocked: schema.users.isBlocked })
     .from(schema.organizations)
+    .innerJoin(schema.users, eq(schema.organizations.ownerUserId, schema.users.id))
     .where(or(eq(schema.organizations.slug, slug), eq(schema.organizations.slug, normalizedSlug)))
     .limit(1);
 
@@ -160,7 +169,12 @@ export async function getOrganizationBySlug(slug: string): Promise<{
     throw new HttpError(404, 'Организация не найдена', 'ORG_NOT_FOUND');
   }
 
-  const o = rows[0];
+  const { org: o, ownerBlocked } = rows[0];
+  const isOwnerOrAdmin =
+    viewer !== null && (viewer.role === 'admin' || viewer.userId === o.ownerUserId);
+  if ((o.verificationStatus === 'rejected' || ownerBlocked) && !isOwnerOrAdmin) {
+    throw new HttpError(404, 'Организация не найдена', 'ORG_NOT_FOUND');
+  }
 
   const evRows = await db
     .select()

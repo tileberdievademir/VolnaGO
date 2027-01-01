@@ -2612,7 +2612,7 @@ async function authenticateFounder(res, input, userAgent) {
 }
 
 // server/services/events.service.ts
-import { and as and4, asc, desc as desc2, eq as eq5, gte, ilike, inArray, lte, or as or2, sql as sql4 } from "drizzle-orm";
+import { and as and4, asc, desc as desc2, eq as eq5, gte, ilike, inArray, lte, ne, or as or2, sql as sql4 } from "drizzle-orm";
 init_constants();
 async function listEvents(params) {
   const db = await getDb();
@@ -2627,6 +2627,10 @@ async function listEvents(params) {
     conditions.push(eq5(schema_exports.events.status, params.status));
   } else if (!params.includeArchived) {
     conditions.push(inArray(schema_exports.events.status, ["published", "completed"]));
+  }
+  if (!params.includeArchived) {
+    conditions.push(ne(schema_exports.organizations.verificationStatus, "rejected"));
+    conditions.push(eq5(schema_exports.users.isBlocked, false));
   }
   if (params.search && params.search.trim()) {
     const q = `%${params.search.trim()}%`;
@@ -2668,7 +2672,7 @@ async function listEvents(params) {
     conditions.push(eq5(schema_exports.events.status, "published"));
   }
   const whereClause = conditions.length > 0 ? and4(...conditions) : void 0;
-  const countRows = await db.select({ total: sql4`count(*)::int` }).from(schema_exports.events).where(whereClause);
+  const countRows = await db.select({ total: sql4`count(*)::int` }).from(schema_exports.events).innerJoin(schema_exports.organizations, eq5(schema_exports.events.organizationId, schema_exports.organizations.id)).innerJoin(schema_exports.users, eq5(schema_exports.organizations.ownerUserId, schema_exports.users.id)).where(whereClause);
   const total = countRows[0]?.total ?? 0;
   let orderBy = asc(schema_exports.events.startAt);
   switch (params.sort) {
@@ -2693,7 +2697,7 @@ async function listEvents(params) {
     orgSlug: schema_exports.organizations.slug,
     orgLogo: schema_exports.organizations.logoUrl,
     orgVerification: schema_exports.organizations.verificationStatus
-  }).from(schema_exports.events).innerJoin(schema_exports.organizations, eq5(schema_exports.events.organizationId, schema_exports.organizations.id)).where(whereClause).orderBy(orderBy).limit(pageSize).offset(offset);
+  }).from(schema_exports.events).innerJoin(schema_exports.organizations, eq5(schema_exports.events.organizationId, schema_exports.organizations.id)).innerJoin(schema_exports.users, eq5(schema_exports.organizations.ownerUserId, schema_exports.users.id)).where(whereClause).orderBy(orderBy).limit(pageSize).offset(offset);
   const eventIds = rows.map((r) => r.event.id);
   const acceptedMap = /* @__PURE__ */ new Map();
   const waitlistMap = /* @__PURE__ */ new Map();
@@ -2798,14 +2802,15 @@ async function getEventBySlug(slug, viewer) {
   const db = await getDb();
   const rows = await db.select({
     event: schema_exports.events,
-    org: schema_exports.organizations
-  }).from(schema_exports.events).innerJoin(schema_exports.organizations, eq5(schema_exports.events.organizationId, schema_exports.organizations.id)).where(eq5(schema_exports.events.slug, slug)).limit(1);
+    org: schema_exports.organizations,
+    ownerBlocked: schema_exports.users.isBlocked
+  }).from(schema_exports.events).innerJoin(schema_exports.organizations, eq5(schema_exports.events.organizationId, schema_exports.organizations.id)).innerJoin(schema_exports.users, eq5(schema_exports.organizations.ownerUserId, schema_exports.users.id)).where(eq5(schema_exports.events.slug, slug)).limit(1);
   if (rows.length === 0) {
     throw new HttpError(404, "\u041C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E", "EVENT_NOT_FOUND");
   }
-  const { event, org } = rows[0];
+  const { event, org, ownerBlocked } = rows[0];
   const isOwnerOrAdmin = viewer !== null && (viewer.role === "admin" || viewer.userId === org.ownerUserId);
-  if ((event.status === "draft" || event.status === "moderated_hidden") && !isOwnerOrAdmin) {
+  if ((event.status === "draft" || event.status === "moderated_hidden" || org.verificationStatus === "rejected" || ownerBlocked) && !isOwnerOrAdmin) {
     throw new HttpError(404, "\u041C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E", "EVENT_NOT_FOUND");
   }
   const [acceptedRows, waitlistCountRows] = await Promise.all([
@@ -3184,6 +3189,34 @@ async function updateEventForOrg(ownerUserId, eventId, input) {
         link: `/events/${updated.slug}`
       });
     }
+    if (isCancelled) {
+      const [cancelledWaitlist, cancelledInvites] = await Promise.all([
+        db.update(schema_exports.waitlistEntries).set({ status: "cancelled", updatedAt: /* @__PURE__ */ new Date() }).where(
+          and4(
+            eq5(schema_exports.waitlistEntries.eventId, eventId),
+            inArray(schema_exports.waitlistEntries.status, ["waiting", "invited"])
+          )
+        ).returning({ volunteerUserId: schema_exports.waitlistEntries.volunteerUserId }),
+        db.update(schema_exports.volunteerInvitations).set({ status: "cancelled", updatedAt: /* @__PURE__ */ new Date() }).where(
+          and4(
+            eq5(schema_exports.volunteerInvitations.eventId, eventId),
+            eq5(schema_exports.volunteerInvitations.status, "pending")
+          )
+        ).returning({ volunteerUserId: schema_exports.volunteerInvitations.volunteerUserId })
+      ]);
+      const notifiedAlready = new Set(activeApps.map((a) => a.volunteerUserId));
+      for (const extra of [...cancelledWaitlist, ...cancelledInvites]) {
+        if (notifiedAlready.has(extra.volunteerUserId)) continue;
+        notifiedAlready.add(extra.volunteerUserId);
+        await createNotification({
+          userId: extra.volunteerUserId,
+          type: "event_cancelled",
+          title: "\u041C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u043E",
+          body: `\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \xAB${org.name}\xBB \u043E\u0442\u043C\u0435\u043D\u0438\u043B\u0430 \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \xAB${updated.title}\xBB.`,
+          link: `/events/${updated.slug}`
+        });
+      }
+    }
   }
   const [acceptedRows, waitlistRows] = await Promise.all([
     db.select({ count: sql4`count(*)::int` }).from(schema_exports.applications).where(
@@ -3271,7 +3304,10 @@ async function deleteEventForOrg(ownerUserId, eventId) {
 import { and as and5, desc as desc3, eq as eq6, ilike as ilike2, inArray as inArray2, or as or3, sql as sql5 } from "drizzle-orm";
 async function listOrganizations(params) {
   const db = await getDb();
-  const conditions = [eq6(schema_exports.organizations.verificationStatus, "verified")];
+  const conditions = [
+    eq6(schema_exports.organizations.verificationStatus, "verified"),
+    eq6(schema_exports.users.isBlocked, false)
+  ];
   if (params.search && params.search.trim()) {
     const q = `%${params.search.trim()}%`;
     conditions.push(
@@ -3288,9 +3324,10 @@ async function listOrganizations(params) {
   if (params.focusArea && params.focusArea !== "all") {
     conditions.push(sql5`${params.focusArea} = ANY(${schema_exports.organizations.focusAreas})`);
   }
-  const rows = await db.select().from(schema_exports.organizations).where(conditions.length > 0 ? and5(...conditions) : void 0).orderBy(desc3(schema_exports.organizations.createdAt));
+  const rows = await db.select({ org: schema_exports.organizations }).from(schema_exports.organizations).innerJoin(schema_exports.users, eq6(schema_exports.organizations.ownerUserId, schema_exports.users.id)).where(conditions.length > 0 ? and5(...conditions) : void 0).orderBy(desc3(schema_exports.organizations.createdAt));
   if (rows.length === 0) return [];
-  const orgIds = rows.map((o) => o.id);
+  const orgRows = rows.map((r) => r.org);
+  const orgIds = orgRows.map((o) => o.id);
   const eventCounts = await db.select({
     organizationId: schema_exports.events.organizationId,
     count: sql5`count(*)::int`
@@ -3312,7 +3349,7 @@ async function listOrganizations(params) {
   ).groupBy(schema_exports.reviews.organizationId);
   const eventCountMap = new Map(eventCounts.map((e) => [e.organizationId, e.count]));
   const reviewMap = new Map(reviewStats.map((r) => [r.organizationId, r]));
-  return rows.map((o) => {
+  return orgRows.map((o) => {
     const rev = reviewMap.get(o.id);
     return {
       id: o.id,
@@ -3355,14 +3392,18 @@ async function getProtectedOrganizationContacts(orgId, _viewer) {
     socialLinks: org.socialLinks || {}
   };
 }
-async function getOrganizationBySlug(slug) {
+async function getOrganizationBySlug(slug, viewer = null) {
   const db = await getDb();
   const normalizedSlug = slug.replace(/-demo$/, "");
-  const rows = await db.select().from(schema_exports.organizations).where(or3(eq6(schema_exports.organizations.slug, slug), eq6(schema_exports.organizations.slug, normalizedSlug))).limit(1);
+  const rows = await db.select({ org: schema_exports.organizations, ownerBlocked: schema_exports.users.isBlocked }).from(schema_exports.organizations).innerJoin(schema_exports.users, eq6(schema_exports.organizations.ownerUserId, schema_exports.users.id)).where(or3(eq6(schema_exports.organizations.slug, slug), eq6(schema_exports.organizations.slug, normalizedSlug))).limit(1);
   if (rows.length === 0) {
     throw new HttpError(404, "\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430", "ORG_NOT_FOUND");
   }
-  const o = rows[0];
+  const { org: o, ownerBlocked } = rows[0];
+  const isOwnerOrAdmin = viewer !== null && (viewer.role === "admin" || viewer.userId === o.ownerUserId);
+  if ((o.verificationStatus === "rejected" || ownerBlocked) && !isOwnerOrAdmin) {
+    throw new HttpError(404, "\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430", "ORG_NOT_FOUND");
+  }
   const evRows = await db.select().from(schema_exports.events).where(
     and5(
       eq6(schema_exports.events.organizationId, o.id),
@@ -3551,12 +3592,15 @@ async function applyToEvent(volunteerUserId, eventId, input) {
   if (event.status !== "published") {
     throw new HttpError(400, "\u041D\u0430\u0431\u043E\u0440 \u043D\u0430 \u044D\u0442\u043E \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u0437\u0430\u043A\u0440\u044B\u0442", "EVENT_NOT_OPEN");
   }
+  if (event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, "\u042D\u0442\u043E \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u0443\u0436\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u043E\u0441\u044C \u2014 \u043D\u0430\u0431\u043E\u0440 \u0437\u0430\u043A\u0440\u044B\u0442", "EVENT_ENDED");
+  }
   const vpRows = await db.select().from(schema_exports.volunteerProfiles).where(eq7(schema_exports.volunteerProfiles.userId, volunteerUserId)).limit(1);
   const vp = vpRows[0];
-  if ((event.requiresParentalConsent || vp?.isMinor) && !input.parentalConsentAccepted && !vp?.parentalConsentConfirmed) {
+  if (vp?.isMinor && !input.parentalConsentAccepted && !vp?.parentalConsentConfirmed) {
     throw new HttpError(
       400,
-      "\u0414\u043B\u044F \u0443\u0447\u0430\u0441\u0442\u0438\u044F \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435 \u0441\u043E\u0433\u043B\u0430\u0441\u0438\u044F \u0440\u043E\u0434\u0438\u0442\u0435\u043B\u0435\u0439 \u0438\u043B\u0438 \u0437\u0430\u043A\u043E\u043D\u043D\u044B\u0445 \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u0438\u0442\u0435\u043B\u0435\u0439",
+      "\u0414\u043B\u044F \u0443\u0447\u0430\u0441\u0442\u0438\u044F \u043D\u0435\u0441\u043E\u0432\u0435\u0440\u0448\u0435\u043D\u043D\u043E\u043B\u0435\u0442\u043D\u0435\u0433\u043E \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435 \u0441\u043E\u0433\u043B\u0430\u0441\u0438\u044F \u0440\u043E\u0434\u0438\u0442\u0435\u043B\u0435\u0439 \u0438\u043B\u0438 \u0437\u0430\u043A\u043E\u043D\u043D\u044B\u0445 \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u0438\u0442\u0435\u043B\u0435\u0439",
       "PARENTAL_CONSENT_REQUIRED"
     );
   }
@@ -3592,6 +3636,11 @@ async function applyToEvent(volunteerUserId, eventId, input) {
         message: input.message,
         contactPhone: safeContactPhone,
         parentalConsentAccepted: input.parentalConsentAccepted || Boolean(vp?.parentalConsentConfirmed),
+        attendanceStatus: "unmarked",
+        attendanceConfirmed: false,
+        attendanceConfirmedAt: null,
+        reviewedBy: null,
+        reviewedAt: null,
         updatedAt: /* @__PURE__ */ new Date()
       }).where(eq7(schema_exports.applications.id, app.id)).returning({ id: schema_exports.applications.id });
       await tx.insert(schema_exports.applicationStatusHistory).values({
@@ -3718,6 +3767,9 @@ async function reviewApplicationByOrg(orgOwnerUserId, applicationId, decision, n
   if (app.status !== "pending") {
     throw new HttpError(400, "\u0417\u0430\u044F\u0432\u043A\u0430 \u0443\u0436\u0435 \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u0430\u043D\u0430 \u0438\u043B\u0438 \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u0430", "INVALID_TRANSITION");
   }
+  if (decision === "accepted" && event.status !== "published") {
+    throw new HttpError(400, "\u041D\u0435\u043B\u044C\u0437\u044F \u043E\u0434\u043E\u0431\u0440\u0438\u0442\u044C \u0437\u0430\u044F\u0432\u043A\u0443: \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u043D\u0435 \u0430\u043A\u0442\u0438\u0432\u043D\u043E \u0438\u043B\u0438 \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u043E", "EVENT_NOT_OPEN");
+  }
   await db.transaction(async (tx) => {
     if (decision === "accepted") {
       const acceptedRows = await tx.select({ count: sql6`count(*)::int` }).from(schema_exports.applications).where(
@@ -3773,6 +3825,21 @@ async function markAttendanceByOrg(orgOwnerUserId, applicationId, attendanceStat
       "\u041E\u0442\u043C\u0435\u0442\u0438\u0442\u044C \u044F\u0432\u043A\u0443 \u043C\u043E\u0436\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043B\u044F \u043E\u0434\u043E\u0431\u0440\u0435\u043D\u043D\u043E\u0433\u043E \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u0430",
       "INVALID_TRANSITION"
     );
+  }
+  if (attendanceStatus === "absent") {
+    const confirmedHr = await db.select({ id: schema_exports.volunteerHours.id }).from(schema_exports.volunteerHours).where(
+      and6(
+        eq7(schema_exports.volunteerHours.applicationId, applicationId),
+        eq7(schema_exports.volunteerHours.status, "confirmed")
+      )
+    ).limit(1);
+    if (confirmedHr.length > 0) {
+      throw new HttpError(
+        409,
+        "\u041D\u0435\u043B\u044C\u0437\u044F \u043E\u0442\u043C\u0435\u0442\u0438\u0442\u044C \xAB\u041D\u0435 \u043F\u0440\u0438\u0448\u0451\u043B\xBB: \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u0443 \u0443\u0436\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u044B \u0447\u0430\u0441\u044B \u0437\u0430 \u044D\u0442\u043E \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435",
+        "HOURS_ALREADY_CONFIRMED"
+      );
+    }
   }
   const now = /* @__PURE__ */ new Date();
   const isPresent = attendanceStatus === "present";
@@ -4010,6 +4077,11 @@ async function joinEventWaitlist(volunteerUserId, eventId, input) {
   if (event.status !== "published") {
     throw new HttpError(400, "\u0417\u0430\u043F\u0438\u0441\u044C \u0432 \u043B\u0438\u0441\u0442 \u043E\u0436\u0438\u0434\u0430\u043D\u0438\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430 \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043B\u044F \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0445 \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0439");
   }
+  if (event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, "\u041C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u0443\u0436\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u043E\u0441\u044C", "EVENT_ENDED");
+  }
+  const vp = await db.select().from(schema_exports.volunteerProfiles).where(eq8(schema_exports.volunteerProfiles.userId, volunteerUserId)).limit(1);
+  const safeContactPhone = vp[0]?.isMinor ? null : input.contactPhone;
   const existingApp = await db.select().from(schema_exports.applications).where(
     and7(
       eq8(schema_exports.applications.eventId, eventId),
@@ -4051,7 +4123,7 @@ async function joinEventWaitlist(volunteerUserId, eventId, input) {
       status: "waiting",
       position: nextPosition,
       message: input.message,
-      contactPhone: input.contactPhone,
+      contactPhone: safeContactPhone,
       invitedAt: null,
       expiresAt: null,
       updatedAt: /* @__PURE__ */ new Date()
@@ -4064,11 +4136,10 @@ async function joinEventWaitlist(volunteerUserId, eventId, input) {
       position: nextPosition,
       status: "waiting",
       message: input.message,
-      contactPhone: input.contactPhone
+      contactPhone: safeContactPhone
     }).returning();
     entry = created;
   }
-  const vp = await db.select().from(schema_exports.volunteerProfiles).where(eq8(schema_exports.volunteerProfiles.userId, volunteerUserId)).limit(1);
   await createNotification({
     userId: orgOwnerId,
     type: "waitlist_joined",
@@ -4115,6 +4186,9 @@ async function inviteFromWaitlistByOrg(orgOwnerUserId, waitlistId) {
   }
   if (entry.status !== "waiting") {
     throw new HttpError(400, "\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A \u0443\u0436\u0435 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0451\u043D \u0438\u043B\u0438 \u0432\u044B\u0448\u0435\u043B \u0438\u0437 \u043E\u0447\u0435\u0440\u0435\u0434\u0438", "INVALID_STATE");
+  }
+  if (event.status !== "published" || event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, "\u041D\u0435\u043B\u044C\u0437\u044F \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0430\u0442\u044C \u043D\u0430 \u043D\u0435\u0430\u043A\u0442\u0438\u0432\u043D\u043E\u0435 \u0438\u043B\u0438 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0432\u0448\u0435\u0435\u0441\u044F \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435", "EVENT_NOT_OPEN");
   }
   const acceptedRows = await db.select({ count: sql7`count(*)::int` }).from(schema_exports.applications).where(
     and7(
@@ -4171,6 +4245,19 @@ async function respondToWaitlistInvitation(volunteerUserId, waitlistId, accept) 
     });
     return { status: "declined" };
   }
+  if (event.status !== "published" || event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, "\u041D\u0430\u0431\u043E\u0440 \u043D\u0430 \u044D\u0442\u043E \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u0443\u0436\u0435 \u0437\u0430\u043A\u0440\u044B\u0442", "EVENT_NOT_OPEN");
+  }
+  const vpRows = await db.select().from(schema_exports.volunteerProfiles).where(eq8(schema_exports.volunteerProfiles.userId, volunteerUserId)).limit(1);
+  const vp = vpRows[0];
+  if (vp?.isMinor && !vp.parentalConsentConfirmed) {
+    throw new HttpError(
+      400,
+      "\u0414\u043B\u044F \u0443\u0447\u0430\u0441\u0442\u0438\u044F \u043D\u0435\u0441\u043E\u0432\u0435\u0440\u0448\u0435\u043D\u043D\u043E\u043B\u0435\u0442\u043D\u0435\u0433\u043E \u043D\u0435\u043E\u0431\u0445\u043E\u0434\u0438\u043C\u043E \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0441\u043E\u0433\u043B\u0430\u0441\u0438\u0435 \u0440\u043E\u0434\u0438\u0442\u0435\u043B\u0435\u0439 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u043F\u0440\u043E\u0444\u0438\u043B\u044F \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u0430",
+      "PARENTAL_CONSENT_REQUIRED"
+    );
+  }
+  const safePhone = vp?.isMinor ? null : entry.contactPhone;
   await db.transaction(async (tx) => {
     const acceptedRows = await tx.select({ count: sql7`count(*)::int` }).from(schema_exports.applications).where(
       and7(
@@ -4191,8 +4278,12 @@ async function respondToWaitlistInvitation(volunteerUserId, waitlistId, accept) 
     if (existingApp[0]) {
       const [upd] = await tx.update(schema_exports.applications).set({
         status: "accepted",
+        attendanceStatus: "unmarked",
+        attendanceConfirmed: false,
+        attendanceConfirmedAt: null,
         message: entry.message || existingApp[0].message,
-        contactPhone: entry.contactPhone || existingApp[0].contactPhone,
+        contactPhone: safePhone || existingApp[0].contactPhone,
+        parentalConsentAccepted: vp?.isMinor ? Boolean(vp.parentalConsentConfirmed) : true,
         reviewedAt: /* @__PURE__ */ new Date(),
         updatedAt: /* @__PURE__ */ new Date()
       }).where(eq8(schema_exports.applications.id, existingApp[0].id)).returning({ id: schema_exports.applications.id });
@@ -4203,8 +4294,8 @@ async function respondToWaitlistInvitation(volunteerUserId, waitlistId, accept) 
         volunteerUserId,
         status: "accepted",
         message: entry.message,
-        contactPhone: entry.contactPhone,
-        parentalConsentAccepted: true,
+        contactPhone: safePhone,
+        parentalConsentAccepted: vp?.isMinor ? Boolean(vp.parentalConsentConfirmed) : true,
         reviewedAt: /* @__PURE__ */ new Date()
       }).returning({ id: schema_exports.applications.id });
       appId = created.id;
@@ -4309,7 +4400,8 @@ async function listPublicVolunteersForOrg(ownerUserId, params) {
     and8(
       eq9(schema_exports.users.role, "volunteer"),
       eq9(schema_exports.users.isBlocked, false),
-      eq9(schema_exports.volunteerProfiles.isPublic, true)
+      eq9(schema_exports.volunteerProfiles.isPublic, true),
+      sql8`(${schema_exports.volunteerProfiles.isMinor} = false OR ${schema_exports.volunteerProfiles.parentalConsentConfirmed} = true)`
     )
   ).orderBy(desc6(schema_exports.users.createdAt));
   if (rows.length === 0) return [];
@@ -4436,6 +4528,9 @@ async function sendVolunteerInvitation(ownerUserId, input) {
   const event = eventRows[0];
   if (event.status !== "published") {
     throw new HttpError(400, "\u041F\u0440\u0438\u0433\u043B\u0430\u0448\u0430\u0442\u044C \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u043E\u0432 \u043C\u043E\u0436\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u043E\u043F\u0443\u0431\u043B\u0438\u043A\u043E\u0432\u0430\u043D\u043D\u044B\u0435 \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u044F", "EVENT_NOT_OPEN");
+  }
+  if (event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, "\u041D\u0435\u043B\u044C\u0437\u044F \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0430\u0442\u044C \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u043E\u0432 \u043D\u0430 \u0443\u0436\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0432\u0448\u0435\u0435\u0441\u044F \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435", "EVENT_ENDED");
   }
   const volRows = await db.select({
     user: schema_exports.users,
@@ -4642,6 +4737,16 @@ async function respondToVolunteerInvitation(volunteerUserId, invitationId, accep
   if (event.status !== "published") {
     throw new HttpError(400, "\u041D\u0430\u0431\u043E\u0440 \u043D\u0430 \u044D\u0442\u043E \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u0443\u0436\u0435 \u0437\u0430\u043A\u0440\u044B\u0442", "EVENT_NOT_OPEN");
   }
+  if (event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, "\u042D\u0442\u043E \u043C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \u0443\u0436\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u043E\u0441\u044C", "EVENT_ENDED");
+  }
+  if (profile.isMinor && !profile.parentalConsentConfirmed) {
+    throw new HttpError(
+      400,
+      "\u0414\u043B\u044F \u0443\u0447\u0430\u0441\u0442\u0438\u044F \u043D\u0435\u0441\u043E\u0432\u0435\u0440\u0448\u0435\u043D\u043D\u043E\u043B\u0435\u0442\u043D\u0435\u0433\u043E \u043D\u0435\u043E\u0431\u0445\u043E\u0434\u0438\u043C\u043E \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0441\u043E\u0433\u043B\u0430\u0441\u0438\u0435 \u0440\u043E\u0434\u0438\u0442\u0435\u043B\u0435\u0439 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u043F\u0440\u043E\u0444\u0438\u043B\u044F \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u0430",
+      "PARENTAL_CONSENT_REQUIRED"
+    );
+  }
   await db.transaction(async (tx) => {
     const acceptedCountRows = await tx.select({ count: sql8`count(*)::int` }).from(schema_exports.applications).where(
       and8(
@@ -4652,15 +4757,16 @@ async function respondToVolunteerInvitation(volunteerUserId, invitationId, accep
     if ((acceptedCountRows[0]?.count ?? 0) >= event.capacity) {
       throw new HttpError(409, "\u041A \u0441\u043E\u0436\u0430\u043B\u0435\u043D\u0438\u044E, \u0432\u0441\u0435 \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u044B\u0435 \u043C\u0435\u0441\u0442\u0430 \u0443\u0436\u0435 \u0437\u0430\u043D\u044F\u0442\u044B", "EVENT_FULL");
     }
-    const existingApp = await tx.select({ id: schema_exports.applications.id }).from(schema_exports.applications).where(
+    const existingApp = await tx.select({ id: schema_exports.applications.id, status: schema_exports.applications.status }).from(schema_exports.applications).where(
       and8(
         eq9(schema_exports.applications.eventId, event.id),
-        eq9(schema_exports.applications.volunteerUserId, volunteerUserId),
-        inArray5(schema_exports.applications.status, ["pending", "accepted", "completed"])
+        eq9(schema_exports.applications.volunteerUserId, volunteerUserId)
       )
     ).limit(1);
+    let appId;
+    let prevStatus = null;
     if (existingApp.length === 0) {
-      await tx.insert(schema_exports.applications).values({
+      const [inserted] = await tx.insert(schema_exports.applications).values({
         eventId: event.id,
         volunteerUserId,
         status: "accepted",
@@ -4669,10 +4775,30 @@ async function respondToVolunteerInvitation(volunteerUserId, invitationId, accep
         reviewedAt: now,
         reviewedBy: org.ownerUserId,
         isDemo: false
-      });
+      }).returning({ id: schema_exports.applications.id });
+      appId = inserted.id;
     } else {
-      await tx.update(schema_exports.applications).set({ status: "accepted", reviewedAt: now, reviewedBy: org.ownerUserId, updatedAt: now }).where(eq9(schema_exports.applications.id, existingApp[0].id));
+      prevStatus = existingApp[0].status;
+      appId = existingApp[0].id;
+      await tx.update(schema_exports.applications).set({
+        status: "accepted",
+        attendanceStatus: "unmarked",
+        attendanceConfirmed: false,
+        attendanceConfirmedAt: null,
+        parentalConsentAccepted: profile.isMinor ? profile.parentalConsentConfirmed : true,
+        reviewedAt: now,
+        reviewedBy: org.ownerUserId,
+        updatedAt: now
+      }).where(eq9(schema_exports.applications.id, appId));
     }
+    await tx.insert(schema_exports.applicationStatusHistory).values({
+      applicationId: appId,
+      changedBy: volunteerUserId,
+      fieldChanged: "status",
+      fromValue: prevStatus,
+      toValue: "accepted",
+      note: "\u0412\u043E\u043B\u043E\u043D\u0442\u0451\u0440 \u043F\u0440\u0438\u043D\u044F\u043B \u043F\u0435\u0440\u0441\u043E\u043D\u0430\u043B\u044C\u043D\u043E\u0435 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u0435 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438"
+    });
     await tx.update(schema_exports.volunteerInvitations).set({ status: "accepted", respondedAt: now, updatedAt: now }).where(eq9(schema_exports.volunteerInvitations.id, inv.id));
   });
   await createNotification({
@@ -5100,9 +5226,13 @@ async function getPlatformStats() {
   const [volAll, volDemo, orgAll, orgDemo, evAll, evDemo, hrAll, hrDemo] = await Promise.all([
     db.select({ c: sql10`count(*)::int` }).from(schema_exports.users).where(sql10`${schema_exports.users.role} = 'volunteer' AND ${schema_exports.users.isBlocked} = false`),
     db.select({ c: sql10`count(*)::int` }).from(schema_exports.users).where(sql10`${schema_exports.users.role} = 'volunteer' AND ${schema_exports.users.isDemo} = true`),
-    db.select({ c: sql10`count(*)::int` }).from(schema_exports.organizations).where(eq12(schema_exports.organizations.verificationStatus, "verified")),
+    db.select({ c: sql10`count(*)::int` }).from(schema_exports.organizations).innerJoin(schema_exports.users, eq12(schema_exports.organizations.ownerUserId, schema_exports.users.id)).where(
+      sql10`${schema_exports.organizations.verificationStatus} = 'verified' AND ${schema_exports.users.isBlocked} = false`
+    ),
     db.select({ c: sql10`count(*)::int` }).from(schema_exports.organizations).where(eq12(schema_exports.organizations.isDemo, true)),
-    db.select({ c: sql10`count(*)::int` }).from(schema_exports.events).where(sql10`${schema_exports.events.status} IN ('published', 'completed')`),
+    db.select({ c: sql10`count(*)::int` }).from(schema_exports.events).innerJoin(schema_exports.organizations, eq12(schema_exports.events.organizationId, schema_exports.organizations.id)).innerJoin(schema_exports.users, eq12(schema_exports.organizations.ownerUserId, schema_exports.users.id)).where(
+      sql10`${schema_exports.events.status} IN ('published', 'completed') AND ${schema_exports.organizations.verificationStatus} != 'rejected' AND ${schema_exports.users.isBlocked} = false`
+    ),
     db.select({ c: sql10`count(*)::int` }).from(schema_exports.events).where(sql10`${schema_exports.events.status} IN ('published', 'completed') AND ${schema_exports.events.isDemo} = true`),
     db.select({ total: sql10`coalesce(sum(${schema_exports.volunteerHours.hours}::numeric), 0)::float` }).from(schema_exports.volunteerHours).where(eq12(schema_exports.volunteerHours.status, "confirmed")),
     db.select({ total: sql10`coalesce(sum(${schema_exports.volunteerHours.hours}::numeric), 0)::float` }).from(schema_exports.volunteerHours).where(sql10`${schema_exports.volunteerHours.status} = 'confirmed' AND ${schema_exports.volunteerHours.isDemo} = true`)
@@ -5343,12 +5473,20 @@ async function adminVerifyOrganization(adminUserId, orgId, status, note) {
 }
 async function adminDeleteOrganization(adminUserId, orgId) {
   const db = await getDb();
-  const rows = await db.select().from(schema_exports.organizations).where(eq12(schema_exports.organizations.id, orgId)).limit(1);
+  const rows = await db.select({
+    org: schema_exports.organizations,
+    ownerRole: schema_exports.users.role
+  }).from(schema_exports.organizations).innerJoin(schema_exports.users, eq12(schema_exports.organizations.ownerUserId, schema_exports.users.id)).where(eq12(schema_exports.organizations.id, orgId)).limit(1);
   if (rows.length === 0) {
     throw new HttpError(404, "\u041E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430", "ORG_NOT_FOUND");
   }
-  const org = rows[0];
-  await db.delete(schema_exports.organizations).where(eq12(schema_exports.organizations.id, orgId));
+  const { org, ownerRole } = rows[0];
+  await db.transaction(async (tx) => {
+    await tx.delete(schema_exports.organizations).where(eq12(schema_exports.organizations.id, orgId));
+    if (ownerRole === "organization") {
+      await tx.delete(schema_exports.users).where(eq12(schema_exports.users.id, org.ownerUserId));
+    }
+  });
   await logAdminAction(adminUserId, "delete_organization", "organization", orgId, {
     organizationName: org.name,
     slug: org.slug
@@ -5705,7 +5843,8 @@ async function handleApiRequest(req, res) {
     }
     params = matchPath(pathname, "/api/organizations/:slug");
     if (params && method === "GET") {
-      const data = await getOrganizationBySlug(params.slug);
+      const viewer = await getSessionUser(req);
+      const data = await getOrganizationBySlug(params.slug, viewer);
       return sendJson(res, 200, data);
     }
     if (method === "PATCH" && pathname === "/api/volunteer/profile") {

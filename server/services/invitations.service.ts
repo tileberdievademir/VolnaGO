@@ -44,6 +44,7 @@ export async function listPublicVolunteersForOrg(
         eq(schema.users.role, 'volunteer'),
         eq(schema.users.isBlocked, false),
         eq(schema.volunteerProfiles.isPublic, true),
+        sql`(${schema.volunteerProfiles.isMinor} = false OR ${schema.volunteerProfiles.parentalConsentConfirmed} = true)`,
       ),
     )
     .orderBy(desc(schema.users.createdAt));
@@ -222,6 +223,9 @@ export async function sendVolunteerInvitation(
   const event = eventRows[0];
   if (event.status !== 'published') {
     throw new HttpError(400, 'Приглашать волонтёров можно только на опубликованные мероприятия', 'EVENT_NOT_OPEN');
+  }
+  if (event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, 'Нельзя приглашать волонтёров на уже завершившееся мероприятие', 'EVENT_ENDED');
   }
 
   const volRows = await db
@@ -511,6 +515,16 @@ export async function respondToVolunteerInvitation(
   if (event.status !== 'published') {
     throw new HttpError(400, 'Набор на это мероприятие уже закрыт', 'EVENT_NOT_OPEN');
   }
+  if (event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, 'Это мероприятие уже завершилось', 'EVENT_ENDED');
+  }
+  if (profile.isMinor && !profile.parentalConsentConfirmed) {
+    throw new HttpError(
+      400,
+      'Для участия несовершеннолетнего необходимо подтвердить согласие родителей в настройках профиля волонтёра',
+      'PARENTAL_CONSENT_REQUIRED',
+    );
+  }
 
   await db.transaction(async (tx) => {
     const acceptedCountRows = await tx
@@ -526,35 +540,61 @@ export async function respondToVolunteerInvitation(
       throw new HttpError(409, 'К сожалению, все свободные места уже заняты', 'EVENT_FULL');
     }
 
+    // Query ANY existing row (including withdrawn/cancelled/rejected) to respect unique(event_id, volunteer_user_id)
     const existingApp = await tx
-      .select({ id: schema.applications.id })
+      .select({ id: schema.applications.id, status: schema.applications.status })
       .from(schema.applications)
       .where(
         and(
           eq(schema.applications.eventId, event.id),
           eq(schema.applications.volunteerUserId, volunteerUserId),
-          inArray(schema.applications.status, ['pending', 'accepted', 'completed']),
         ),
       )
       .limit(1);
 
+    let appId: string;
+    let prevStatus: string | null = null;
     if (existingApp.length === 0) {
-      await tx.insert(schema.applications).values({
-        eventId: event.id,
-        volunteerUserId,
-        status: 'accepted',
-        message: 'Принято по приглашению организации',
-        parentalConsentAccepted: profile.isMinor ? profile.parentalConsentConfirmed : true,
-        reviewedAt: now,
-        reviewedBy: org.ownerUserId,
-        isDemo: false,
-      });
+      const [inserted] = await tx
+        .insert(schema.applications)
+        .values({
+          eventId: event.id,
+          volunteerUserId,
+          status: 'accepted',
+          message: 'Принято по приглашению организации',
+          parentalConsentAccepted: profile.isMinor ? profile.parentalConsentConfirmed : true,
+          reviewedAt: now,
+          reviewedBy: org.ownerUserId,
+          isDemo: false,
+        })
+        .returning({ id: schema.applications.id });
+      appId = inserted.id;
     } else {
+      prevStatus = existingApp[0].status;
+      appId = existingApp[0].id;
       await tx
         .update(schema.applications)
-        .set({ status: 'accepted', reviewedAt: now, reviewedBy: org.ownerUserId, updatedAt: now })
-        .where(eq(schema.applications.id, existingApp[0].id));
+        .set({
+          status: 'accepted',
+          attendanceStatus: 'unmarked',
+          attendanceConfirmed: false,
+          attendanceConfirmedAt: null,
+          parentalConsentAccepted: profile.isMinor ? profile.parentalConsentConfirmed : true,
+          reviewedAt: now,
+          reviewedBy: org.ownerUserId,
+          updatedAt: now,
+        })
+        .where(eq(schema.applications.id, appId));
     }
+
+    await tx.insert(schema.applicationStatusHistory).values({
+      applicationId: appId,
+      changedBy: volunteerUserId,
+      fieldChanged: 'status',
+      fromValue: prevStatus,
+      toValue: 'accepted',
+      note: 'Волонтёр принял персональное приглашение организации',
+    });
 
     await tx
       .update(schema.volunteerInvitations)

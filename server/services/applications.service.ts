@@ -38,6 +38,9 @@ export async function applyToEvent(
   if (event.status !== 'published') {
     throw new HttpError(400, 'Набор на это мероприятие закрыт', 'EVENT_NOT_OPEN');
   }
+  if (event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, 'Это мероприятие уже завершилось — набор закрыт', 'EVENT_ENDED');
+  }
 
   // Check minor safety / parental consent requirement
   const vpRows = await db
@@ -48,13 +51,13 @@ export async function applyToEvent(
   const vp = vpRows[0];
 
   if (
-    (event.requiresParentalConsent || vp?.isMinor) &&
+    vp?.isMinor &&
     !input.parentalConsentAccepted &&
     !vp?.parentalConsentConfirmed
   ) {
     throw new HttpError(
       400,
-      'Для участия требуется подтверждение согласия родителей или законных представителей',
+      'Для участия несовершеннолетнего требуется подтверждение согласия родителей или законных представителей',
       'PARENTAL_CONSENT_REQUIRED',
     );
   }
@@ -107,6 +110,11 @@ export async function applyToEvent(
           contactPhone: safeContactPhone,
           parentalConsentAccepted:
             input.parentalConsentAccepted || Boolean(vp?.parentalConsentConfirmed),
+          attendanceStatus: 'unmarked',
+          attendanceConfirmed: false,
+          attendanceConfirmedAt: null,
+          reviewedBy: null,
+          reviewedAt: null,
           updatedAt: new Date(),
         })
         .where(eq(schema.applications.id, app.id))
@@ -307,6 +315,10 @@ export async function reviewApplicationByOrg(
     throw new HttpError(400, 'Заявка уже обработана или отменена', 'INVALID_TRANSITION');
   }
 
+  if (decision === 'accepted' && event.status !== 'published') {
+    throw new HttpError(400, 'Нельзя одобрить заявку: мероприятие не активно или отменено', 'EVENT_NOT_OPEN');
+  }
+
   await db.transaction(async (tx) => {
     if (decision === 'accepted') {
       const acceptedRows = await tx
@@ -389,6 +401,26 @@ export async function markAttendanceByOrg(
       'Отметить явку можно только для одобренного участника',
       'INVALID_TRANSITION',
     );
+  }
+
+  if (attendanceStatus === 'absent') {
+    const confirmedHr = await db
+      .select({ id: schema.volunteerHours.id })
+      .from(schema.volunteerHours)
+      .where(
+        and(
+          eq(schema.volunteerHours.applicationId, applicationId),
+          eq(schema.volunteerHours.status, 'confirmed'),
+        ),
+      )
+      .limit(1);
+    if (confirmedHr.length > 0) {
+      throw new HttpError(
+        409,
+        'Нельзя отметить «Не пришёл»: волонтёру уже подтверждены часы за это мероприятие',
+        'HOURS_ALREADY_CONFIRMED',
+      );
+    }
   }
 
   const now = new Date();

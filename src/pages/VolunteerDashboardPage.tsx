@@ -187,7 +187,10 @@ export function VolunteerDashboardPage() {
   const upcomingAcceptedApps = useMemo(
     () =>
       applications.filter(
-        (a) => a.status === 'accepted' && new Date(a.eventStartAt).getTime() >= Date.now(),
+        (a) =>
+          a.status === 'accepted' &&
+          a.eventStatus === 'published' &&
+          new Date(a.eventEndAt).getTime() >= Date.now(),
       ),
     [applications],
   );

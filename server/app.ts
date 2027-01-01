@@ -325,7 +325,8 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     params = matchPath(pathname, '/api/organizations/:slug');
     if (params && method === 'GET') {
-      const data = await getOrganizationBySlug(params.slug);
+      const viewer = await getSessionUser(req);
+      const data = await getOrganizationBySlug(params.slug, viewer);
       return sendJson(res, 200, data);
     }
 

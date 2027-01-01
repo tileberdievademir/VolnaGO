@@ -265,6 +265,14 @@ describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup
     const code = confirm.data.record.certificateCode;
     expect(code).toMatch(/^VG-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
 
+    // Cannot mark 'absent' after hours are already confirmed -> 409 integrity lock
+    const badAbsentAfterHours = await api(`/api/organization/applications/${appId}/attendance`, {
+      method: 'POST',
+      cookie: orgCookie,
+      body: { attendanceStatus: 'absent' },
+    });
+    expect(badAbsentAfterHours.status).toBe(409);
+
     // Event with confirmed hours cannot be hard-deleted (data integrity protection -> 409)
     const delProtected = await api(`/api/events/${liveEventId}`, {
       method: 'DELETE',
@@ -344,6 +352,39 @@ describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup
     });
     expect(acceptInv.status).toBe(200);
     expect(acceptInv.data.status).toBe('accepted');
+
+    // Withdraw and re-invite to the SAME event -> must cleanly update existing application without unique-key crash!
+    const volAppsMid = await api('/api/volunteer/applications', { cookie: volCookie });
+    const inviteApp = volAppsMid.data.applications.find(
+      (a: { eventId: string; status: string }) =>
+        a.eventId === inviteEventId && a.status === 'accepted',
+    );
+    expect(inviteApp).toBeTruthy();
+
+    const withdrawRes = await api(`/api/volunteer/applications/${inviteApp.id}/cancel`, {
+      method: 'POST',
+      cookie: volCookie,
+    });
+    expect(withdrawRes.status).toBe(200);
+
+    const reInvite = await api('/api/organization/invitations', {
+      method: 'POST',
+      cookie: orgCookie,
+      body: {
+        volunteerUserId: volReg.data.user.id,
+        eventId: inviteEventId,
+        message: 'Повторное приглашение после отмены',
+      },
+    });
+    expect(reInvite.status).toBe(201);
+
+    const reAccept = await api(`/api/volunteer/invitations/${reInvite.data.invitation.id}/respond`, {
+      method: 'POST',
+      cookie: volCookie,
+      body: { accept: true },
+    });
+    expect(reAccept.status).toBe(200);
+    expect(reAccept.data.status).toBe('accepted');
 
     const volAppsAfter = await api('/api/volunteer/applications', { cookie: volCookie });
     expect(

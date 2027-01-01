@@ -743,8 +743,8 @@ export function OrganizationDashboardPage() {
   const handleBulkConfirmHours = async () => {
     if (eligibleForBulkHours.length === 0) return;
     setBulkConfirmingHours(true);
+    let issued = 0;
     try {
-      let issued = 0;
       for (const a of eligibleForBulkHours) {
         await apiRequest('/api/organization/hours/confirm', {
           method: 'POST',
@@ -758,10 +758,17 @@ export function OrganizationDashboardPage() {
         issued += 1;
       }
       notify(`Начислены часы и выпущены сертификаты VG-... для ${issued} участн.!`);
-      await loadData();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Ошибка массового начисления часов', 'error');
+      notify(
+        err instanceof Error
+          ? issued > 0
+            ? `Начислено для ${issued} участн., далее ошибка: ${err.message}`
+            : err.message
+          : 'Ошибка массового начисления часов',
+        'error',
+      );
     } finally {
+      if (issued > 0) await loadData();
       setBulkConfirmingHours(false);
     }
   };
@@ -2083,6 +2090,7 @@ export function OrganizationDashboardPage() {
                                   <Button
                                     size="sm"
                                     variant={a.attendanceStatus === 'present' ? 'secondary' : 'outline'}
+                                    disabled={a.hoursRecord?.status === 'confirmed'}
                                     onClick={() => handleMarkAttendance(a, 'present')}
                                   >
                                     <UserCheck className="h-4 w-4" />
@@ -2091,6 +2099,7 @@ export function OrganizationDashboardPage() {
                                   <Button
                                     size="sm"
                                     variant={a.attendanceStatus === 'absent' ? 'danger' : 'outline'}
+                                    disabled={a.hoursRecord?.status === 'confirmed'}
                                     onClick={() => handleMarkAttendance(a, 'absent')}
                                   >
                                     <UserX className="h-4 w-4" />

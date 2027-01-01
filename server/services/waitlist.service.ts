@@ -29,6 +29,16 @@ export async function joinEventWaitlist(
   if (event.status !== 'published') {
     throw new HttpError(400, 'Запись в лист ожидания доступна только для открытых мероприятий');
   }
+  if (event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, 'Мероприятие уже завершилось', 'EVENT_ENDED');
+  }
+
+  const vp = await db
+    .select()
+    .from(schema.volunteerProfiles)
+    .where(eq(schema.volunteerProfiles.userId, volunteerUserId))
+    .limit(1);
+  const safeContactPhone = vp[0]?.isMinor ? null : input.contactPhone;
 
   // Ensure user doesn't already have an active application
   const existingApp = await db
@@ -100,7 +110,7 @@ export async function joinEventWaitlist(
         status: 'waiting',
         position: nextPosition,
         message: input.message,
-        contactPhone: input.contactPhone,
+        contactPhone: safeContactPhone,
         invitedAt: null,
         expiresAt: null,
         updatedAt: new Date(),
@@ -117,17 +127,11 @@ export async function joinEventWaitlist(
         position: nextPosition,
         status: 'waiting',
         message: input.message,
-        contactPhone: input.contactPhone,
+        contactPhone: safeContactPhone,
       })
       .returning();
     entry = created;
   }
-
-  const vp = await db
-    .select()
-    .from(schema.volunteerProfiles)
-    .where(eq(schema.volunteerProfiles.userId, volunteerUserId))
-    .limit(1);
 
   await createNotification({
     userId: orgOwnerId,
@@ -201,6 +205,9 @@ export async function inviteFromWaitlistByOrg(
   }
   if (entry.status !== 'waiting') {
     throw new HttpError(400, 'Участник уже приглашён или вышел из очереди', 'INVALID_STATE');
+  }
+  if (event.status !== 'published' || event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, 'Нельзя приглашать на неактивное или завершившееся мероприятие', 'EVENT_NOT_OPEN');
   }
 
   // Verify there is actually a free spot
@@ -290,6 +297,25 @@ export async function respondToWaitlistInvitation(
     return { status: 'declined' };
   }
 
+  if (event.status !== 'published' || event.endAt.getTime() <= Date.now()) {
+    throw new HttpError(400, 'Набор на это мероприятие уже закрыт', 'EVENT_NOT_OPEN');
+  }
+
+  const vpRows = await db
+    .select()
+    .from(schema.volunteerProfiles)
+    .where(eq(schema.volunteerProfiles.userId, volunteerUserId))
+    .limit(1);
+  const vp = vpRows[0];
+  if (vp?.isMinor && !vp.parentalConsentConfirmed) {
+    throw new HttpError(
+      400,
+      'Для участия несовершеннолетнего необходимо подтвердить согласие родителей в настройках профиля волонтёра',
+      'PARENTAL_CONSENT_REQUIRED',
+    );
+  }
+  const safePhone = vp?.isMinor ? null : entry.contactPhone;
+
   // Atomic acceptance & seat check
   await db.transaction(async (tx) => {
     const acceptedRows = await tx
@@ -322,8 +348,12 @@ export async function respondToWaitlistInvitation(
         .update(schema.applications)
         .set({
           status: 'accepted',
+          attendanceStatus: 'unmarked',
+          attendanceConfirmed: false,
+          attendanceConfirmedAt: null,
           message: entry.message || existingApp[0].message,
-          contactPhone: entry.contactPhone || existingApp[0].contactPhone,
+          contactPhone: safePhone || existingApp[0].contactPhone,
+          parentalConsentAccepted: vp?.isMinor ? Boolean(vp.parentalConsentConfirmed) : true,
           reviewedAt: new Date(),
           updatedAt: new Date(),
         })
@@ -338,8 +368,8 @@ export async function respondToWaitlistInvitation(
           volunteerUserId,
           status: 'accepted',
           message: entry.message,
-          contactPhone: entry.contactPhone,
-          parentalConsentAccepted: true,
+          contactPhone: safePhone,
+          parentalConsentAccepted: vp?.isMinor ? Boolean(vp.parentalConsentConfirmed) : true,
           reviewedAt: new Date(),
         })
         .returning({ id: schema.applications.id });

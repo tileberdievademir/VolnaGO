@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, lte, ne, or, sql } from 'drizzle-orm';
 import { getDb, schema } from '../db';
 import { HttpError } from '../utils/http';
 import { uniqueSlug } from '../utils/slug';
@@ -59,6 +59,12 @@ export async function listEvents(params: ListEventsParams): Promise<PaginatedRes
     conditions.push(inArray(schema.events.status, ['published', 'completed']));
   }
 
+  // Public catalog strictly hides events from rejected organizations or blocked owners
+  if (!params.includeArchived) {
+    conditions.push(ne(schema.organizations.verificationStatus, 'rejected'));
+    conditions.push(eq(schema.users.isBlocked, false));
+  }
+
   if (params.search && params.search.trim()) {
     const q = `%${params.search.trim()}%`;
     conditions.push(
@@ -111,6 +117,8 @@ export async function listEvents(params: ListEventsParams): Promise<PaginatedRes
   const countRows = await db
     .select({ total: sql<number>`count(*)::int` })
     .from(schema.events)
+    .innerJoin(schema.organizations, eq(schema.events.organizationId, schema.organizations.id))
+    .innerJoin(schema.users, eq(schema.organizations.ownerUserId, schema.users.id))
     .where(whereClause);
   const total = countRows[0]?.total ?? 0;
 
@@ -142,6 +150,7 @@ export async function listEvents(params: ListEventsParams): Promise<PaginatedRes
     })
     .from(schema.events)
     .innerJoin(schema.organizations, eq(schema.events.organizationId, schema.organizations.id))
+    .innerJoin(schema.users, eq(schema.organizations.ownerUserId, schema.users.id))
     .where(whereClause)
     .orderBy(orderBy)
     .limit(pageSize)
@@ -283,9 +292,11 @@ export async function getEventBySlug(
     .select({
       event: schema.events,
       org: schema.organizations,
+      ownerBlocked: schema.users.isBlocked,
     })
     .from(schema.events)
     .innerJoin(schema.organizations, eq(schema.events.organizationId, schema.organizations.id))
+    .innerJoin(schema.users, eq(schema.organizations.ownerUserId, schema.users.id))
     .where(eq(schema.events.slug, slug))
     .limit(1);
 
@@ -293,12 +304,15 @@ export async function getEventBySlug(
     throw new HttpError(404, 'Мероприятие не найдено', 'EVENT_NOT_FOUND');
   }
 
-  const { event, org } = rows[0];
+  const { event, org, ownerBlocked } = rows[0];
   const isOwnerOrAdmin =
     viewer !== null && (viewer.role === 'admin' || viewer.userId === org.ownerUserId);
 
   if (
-    (event.status === 'draft' || event.status === 'moderated_hidden') &&
+    (event.status === 'draft' ||
+      event.status === 'moderated_hidden' ||
+      org.verificationStatus === 'rejected' ||
+      ownerBlocked) &&
     !isOwnerOrAdmin
   ) {
     throw new HttpError(404, 'Мероприятие не найдено', 'EVENT_NOT_FOUND');
@@ -796,6 +810,45 @@ export async function updateEventForOrg(
         body,
         link: `/events/${updated.slug}`,
       });
+    }
+
+    if (isCancelled) {
+      // Cancel pending invitations & waiting/invited waitlist entries cleanly when event is cancelled
+      const [cancelledWaitlist, cancelledInvites] = await Promise.all([
+        db
+          .update(schema.waitlistEntries)
+          .set({ status: 'cancelled', updatedAt: new Date() })
+          .where(
+            and(
+              eq(schema.waitlistEntries.eventId, eventId),
+              inArray(schema.waitlistEntries.status, ['waiting', 'invited']),
+            ),
+          )
+          .returning({ volunteerUserId: schema.waitlistEntries.volunteerUserId }),
+        db
+          .update(schema.volunteerInvitations)
+          .set({ status: 'cancelled', updatedAt: new Date() })
+          .where(
+            and(
+              eq(schema.volunteerInvitations.eventId, eventId),
+              eq(schema.volunteerInvitations.status, 'pending'),
+            ),
+          )
+          .returning({ volunteerUserId: schema.volunteerInvitations.volunteerUserId }),
+      ]);
+
+      const notifiedAlready = new Set(activeApps.map((a) => a.volunteerUserId));
+      for (const extra of [...cancelledWaitlist, ...cancelledInvites]) {
+        if (notifiedAlready.has(extra.volunteerUserId)) continue;
+        notifiedAlready.add(extra.volunteerUserId);
+        await createNotification({
+          userId: extra.volunteerUserId,
+          type: 'event_cancelled',
+          title: 'Мероприятие отменено',
+          body: `Организация «${org.name}» отменила мероприятие «${updated.title}».`,
+          link: `/events/${updated.slug}`,
+        });
+      }
     }
   }
 
