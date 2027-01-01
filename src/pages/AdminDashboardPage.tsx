@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Activity,
+  Award,
+  BadgeCheck,
   Ban,
   Building2,
   Calendar,
   CheckCircle2,
+  Clock,
   Crown,
   ExternalLink,
   Flag,
@@ -14,6 +17,8 @@ import {
   Mail,
   MessageSquare,
   Phone,
+  RotateCcw,
+  Search,
   Shield,
   ShieldCheck,
   Trash2,
@@ -21,10 +26,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
-import { pluralizeRu } from '@/lib/format';
+import { formatDateTime, formatHours, pluralizeRu } from '@/lib/format';
 import { useToast } from '@/context/ToastContext';
 import type {
   AdminAuditLogDTO,
+  AdminVolunteerHourDTO,
   CategoryDTO,
   PlatformStatsDTO,
   ReportDTO,
@@ -34,11 +40,11 @@ import {
   REPORT_STATUS_LABELS,
   ROLE_LABELS,
   type EventStatus,
+  type HoursStatus,
   type ReportStatus,
   type UserRole,
   type VerificationStatus,
 } from '@shared/constants';
-import { formatDateTime } from '@/lib/format';
 import {
   Badge,
   Button,
@@ -47,6 +53,7 @@ import {
   EmptyState,
   ErrorState,
   EventStatusBadge,
+  HoursStatusBadge,
   Input,
   VerificationBadge,
 } from '@/components/ui';
@@ -90,6 +97,7 @@ interface AdminOverviewData {
     status: EventStatus;
     isDemo: boolean;
   }>;
+  hours: AdminVolunteerHourDTO[];
   reviews: ReviewDTO[];
   reports: ReportDTO[];
   categories: CategoryDTO[];
@@ -104,6 +112,7 @@ type AdminTab =
   | 'stats'
   | 'organizations'
   | 'events'
+  | 'hours'
   | 'users'
   | 'reports'
   | 'reviews'
@@ -114,6 +123,7 @@ const TABS: Array<{ key: AdminTab; label: string; icon: typeof Shield }> = [
   { key: 'stats', label: 'Статистика', icon: Shield },
   { key: 'organizations', label: 'Организации', icon: Building2 },
   { key: 'events', label: 'Мероприятия', icon: Calendar },
+  { key: 'hours', label: 'Часы и коды', icon: Award },
   { key: 'users', label: 'Пользователи', icon: Users },
   { key: 'reports', label: 'Жалобы', icon: Flag },
   { key: 'reviews', label: 'Отзывы', icon: MessageSquare },
@@ -130,6 +140,9 @@ export function AdminDashboardPage() {
   );
   const [orgFilter, setOrgFilter] = useState<'all' | VerificationStatus>('all');
   const [orgNotes, setOrgNotes] = useState<Record<string, string>>({});
+  const [hoursFilter, setHoursFilter] = useState<'all' | HoursStatus>('all');
+  const [hoursSearch, setHoursSearch] = useState('');
+  const [hoursNotes, setHoursNotes] = useState<Record<string, string>>({});
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -224,6 +237,36 @@ export function AdminDashboardPage() {
     }
   };
 
+  const moderateHours = async (
+    hoursId: string,
+    status: 'confirmed' | 'rejected',
+    volunteerName: string,
+  ) => {
+    if (
+      status === 'rejected' &&
+      !window.confirm(
+        `Аннулировать подтверждённые часы для «${volunteerName}»? Код VG-... перестанет действовать на /verify, а часы исчезнут из рейтинга.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      const note = (hoursNotes[hoursId] || '').trim();
+      await apiRequest(`/api/admin/hours/${hoursId}/moderate`, {
+        method: 'POST',
+        body: { status, note },
+      });
+      notify(
+        status === 'rejected'
+          ? 'Начисление часов аннулировано, рейтинг пересчитан'
+          : 'Подтверждение часов восстановлено',
+      );
+      await load();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Ошибка обновления статуса часов', 'error');
+    }
+  };
+
   const moderateReview = async (reviewId: string, moderationStatus: 'approved' | 'hidden') => {
     try {
       await apiRequest(`/api/admin/reviews/${reviewId}/moderate`, {
@@ -277,6 +320,19 @@ export function AdminDashboardPage() {
   const filteredOrgs = (data?.organizations || []).filter((o) =>
     orgFilter === 'all' ? true : o.verificationStatus === orgFilter,
   );
+  const allHours = data?.hours || [];
+  const filteredHours = allHours.filter((h) => {
+    if (hoursFilter !== 'all' && h.status !== hoursFilter) return false;
+    const q = hoursSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (h.certificateCode || '').toLowerCase().includes(q) ||
+      h.volunteerName.toLowerCase().includes(q) ||
+      h.volunteerEmail.toLowerCase().includes(q) ||
+      h.organizationName.toLowerCase().includes(q) ||
+      h.eventTitle.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -577,6 +633,168 @@ export function AdminDashboardPage() {
                   </div>
                 </Card>
               ))}
+            </div>
+          )}
+
+          {tab === 'hours' && (
+            <div className="space-y-4">
+              <Card className="p-4 sm:p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                    <input
+                      type="search"
+                      value={hoursSearch}
+                      onChange={(e) => setHoursSearch(e.target.value)}
+                      placeholder="Поиск по коду VG-..., волонтёру, организации или мероприятию..."
+                      className="h-11 w-full rounded-xl border border-surface-border bg-white/85 pl-10 pr-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand-500 focus:outline-none dark:bg-slate-900/75"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(
+                      [
+                        { key: 'all', label: `Все (${allHours.length})` },
+                        {
+                          key: 'confirmed',
+                          label: `Подтверждены (${allHours.filter((h) => h.status === 'confirmed').length})`,
+                        },
+                        {
+                          key: 'rejected',
+                          label: `Аннулированы (${allHours.filter((h) => h.status === 'rejected').length})`,
+                        },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => setHoursFilter(f.key)}
+                        className={`btn-tactile min-h-[36px] rounded-full border px-3.5 py-1 text-xs font-semibold ${
+                          hoursFilter === f.key
+                            ? 'border-brand-500 bg-brand-600 text-white shadow-xs'
+                            : 'glass-surface border-surface-border text-ink-secondary hover:text-ink'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+
+              {filteredHours.length === 0 ? (
+                <EmptyState
+                  title="Записей о волонтёрских часах пока нет"
+                  description="Как только организации начнут подтверждать участие волонтёров, здесь появятся все выданные коды VG-... с возможностью проверки и аннулирования."
+                />
+              ) : (
+                <div className="space-y-3">
+                  {filteredHours.map((h) => (
+                    <Card key={h.id} className="space-y-3 p-5">
+                      <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-ink">{h.volunteerName}</span>
+                            <span className="text-xs text-ink-muted">({h.volunteerEmail})</span>
+                            <HoursStatusBadge status={h.status} />
+                            <Badge variant="brand">
+                              <Clock className="h-3.5 w-3.5" />
+                              {formatHours(h.hours)}
+                            </Badge>
+                          </div>
+
+                          <p className="text-sm text-ink-secondary">
+                            Мероприятие:{' '}
+                            <Link
+                              to={`/events/${h.eventSlug}`}
+                              className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                            >
+                              {h.eventTitle}
+                            </Link>
+                          </p>
+
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                            <span className="inline-flex items-center gap-1">
+                              <Building2 className="h-3.5 w-3.5 text-brand-600" />
+                              {h.organizationName}
+                              {h.organizationVerified && (
+                                <BadgeCheck
+                                  className="h-3.5 w-3.5 text-brand-600"
+                                  aria-label="Организация проверена"
+                                />
+                              )}
+                            </span>
+                            <span>Создано: {formatDateTime(h.createdAt)}</span>
+                            {h.confirmedAt && (
+                              <span>Подтверждено: {formatDateTime(h.confirmedAt)}</span>
+                            )}
+                          </div>
+
+                          {h.certificateCode && (
+                            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                              <span className="rounded-lg bg-surface-muted px-2.5 py-1 font-mono font-bold text-brand-800 dark:text-brand-200">
+                                {h.certificateCode}
+                              </span>
+                              <Link
+                                to={`/verify/${h.certificateCode}`}
+                                target="_blank"
+                                className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Проверить на /verify
+                              </Link>
+                              <Link
+                                to={`/certificates/${h.certificateCode}`}
+                                target="_blank"
+                                className="inline-flex items-center gap-1 font-semibold text-ink-secondary hover:text-ink hover:underline"
+                              >
+                                Открыть сертификат
+                              </Link>
+                            </div>
+                          )}
+
+                          {h.note && (
+                            <p className="text-xs italic text-ink-muted">Комментарий: {h.note}</p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {h.status === 'confirmed' ? (
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              onClick={() => moderateHours(h.id, 'rejected', h.volunteerName)}
+                            >
+                              <XCircle className="h-4 w-4" />
+                              Аннулировать
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => moderateHours(h.id, 'confirmed', h.volunteerName)}
+                            >
+                              <RotateCcw className="h-4 w-4" />
+                              Восстановить
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="border-t border-surface-border pt-3">
+                        <input
+                          type="text"
+                          value={hoursNotes[h.id] ?? ''}
+                          onChange={(e) =>
+                            setHoursNotes((prev) => ({ ...prev, [h.id]: e.target.value }))
+                          }
+                          placeholder="Причина аннулирования или восстановления (увидит волонтёр и организация)..."
+                          className="h-10 w-full rounded-xl border border-surface-border bg-white/80 px-3 text-xs text-ink placeholder:text-ink-muted focus:border-brand-500 focus:outline-none dark:bg-slate-900/75"
+                        />
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

@@ -2,8 +2,10 @@ import { asc, desc, eq, sql } from 'drizzle-orm';
 import { getDb, schema } from '../db';
 import { HttpError } from '../utils/http';
 import { createNotification } from './notifications.service';
+import { generateCertificateCode } from '../db/seed-runner';
 import type {
   AdminAuditLogDTO,
+  AdminVolunteerHourDTO,
   CategoryDTO,
   PlatformStatsDTO,
   ReportDTO,
@@ -11,6 +13,7 @@ import type {
 } from '../../shared/types';
 import type {
   EventStatus,
+  HoursStatus,
   ReportStatus,
   ReportTargetType,
   ReviewModerationStatus,
@@ -114,8 +117,17 @@ export async function listCategories(onlyActive = true): Promise<CategoryDTO[]> 
 
 export async function getAdminOverview() {
   const db = await getDb();
-  const [stats, usersList, orgsList, eventsList, reviewsList, reportsList, catsList, auditList] =
-    await Promise.all([
+  const [
+    stats,
+    usersList,
+    orgsList,
+    eventsList,
+    hoursList,
+    reviewsList,
+    reportsList,
+    catsList,
+    auditList,
+  ] = await Promise.all([
       getPlatformStats(),
       db
         .select({
@@ -143,6 +155,29 @@ export async function getAdminOverview() {
         .from(schema.events)
         .innerJoin(schema.organizations, eq(schema.events.organizationId, schema.organizations.id))
         .orderBy(desc(schema.events.createdAt))
+        .limit(200),
+      db
+        .select({
+          hr: schema.volunteerHours,
+          volunteerEmail: schema.users.email,
+          volunteerName: schema.volunteerProfiles.displayName,
+          orgName: schema.organizations.name,
+          orgVerification: schema.organizations.verificationStatus,
+          eventTitle: schema.events.title,
+          eventSlug: schema.events.slug,
+        })
+        .from(schema.volunteerHours)
+        .innerJoin(schema.users, eq(schema.volunteerHours.volunteerUserId, schema.users.id))
+        .leftJoin(
+          schema.volunteerProfiles,
+          eq(schema.volunteerHours.volunteerUserId, schema.volunteerProfiles.userId),
+        )
+        .innerJoin(
+          schema.organizations,
+          eq(schema.volunteerHours.organizationId, schema.organizations.id),
+        )
+        .innerJoin(schema.events, eq(schema.volunteerHours.eventId, schema.events.id))
+        .orderBy(desc(schema.volunteerHours.createdAt))
         .limit(200),
       db
         .select({
@@ -220,6 +255,26 @@ export async function getAdminOverview() {
       status: e.event.status as EventStatus,
       isDemo: e.event.isDemo,
     })),
+    hours: hoursList.map(
+      (h): AdminVolunteerHourDTO => ({
+        id: h.hr.id,
+        volunteerUserId: h.hr.volunteerUserId,
+        volunteerName: h.volunteerName || h.volunteerEmail,
+        volunteerEmail: h.volunteerEmail,
+        organizationId: h.hr.organizationId,
+        organizationName: h.orgName,
+        organizationVerified: h.orgVerification === 'verified',
+        eventId: h.hr.eventId,
+        eventTitle: h.eventTitle,
+        eventSlug: h.eventSlug,
+        hours: Number(h.hr.hours),
+        status: h.hr.status as HoursStatus,
+        certificateCode: h.hr.certificateCode ?? null,
+        note: h.hr.note,
+        confirmedAt: h.hr.confirmedAt?.toISOString() ?? null,
+        createdAt: h.hr.createdAt.toISOString(),
+      }),
+    ),
     reviews: reviewsList.map(
       (r): ReviewDTO => ({
         id: r.review.id,
@@ -419,6 +474,108 @@ export async function adminToggleUserBlock(
     'user',
     targetUserId,
     { email: rows[0].email, blockedReason },
+  );
+}
+
+export async function adminModerateVolunteerHours(
+  adminUserId: string,
+  hoursId: string,
+  status: 'confirmed' | 'rejected',
+  note: string,
+): Promise<void> {
+  const db = await getDb();
+  const rows = await db
+    .select({
+      hr: schema.volunteerHours,
+      eventTitle: schema.events.title,
+      orgName: schema.organizations.name,
+      orgOwnerId: schema.organizations.ownerUserId,
+    })
+    .from(schema.volunteerHours)
+    .innerJoin(schema.events, eq(schema.volunteerHours.eventId, schema.events.id))
+    .innerJoin(
+      schema.organizations,
+      eq(schema.volunteerHours.organizationId, schema.organizations.id),
+    )
+    .where(eq(schema.volunteerHours.id, hoursId))
+    .limit(1);
+
+  if (rows.length === 0) {
+    throw new HttpError(404, 'Запись о волонтёрских часах не найдена', 'HOURS_NOT_FOUND');
+  }
+
+  const { hr, eventTitle, orgName, orgOwnerId } = rows[0];
+  const now = new Date();
+  const certCode =
+    status === 'confirmed' ? hr.certificateCode || generateCertificateCode() : hr.certificateCode;
+  const finalNote =
+    note.trim() ||
+    (status === 'rejected'
+      ? 'Аннулировано администратором платформы'
+      : 'Восстановлено администратором платформы');
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(schema.volunteerHours)
+      .set({
+        status,
+        note: finalNote,
+        certificateCode: certCode,
+        issuedAt: status === 'confirmed' ? hr.issuedAt || now : hr.issuedAt,
+        confirmedAt: status === 'confirmed' ? now : null,
+        updatedAt: now,
+      })
+      .where(eq(schema.volunteerHours.id, hoursId));
+
+    await tx.insert(schema.volunteerHoursHistory).values({
+      volunteerHoursId: hoursId,
+      changedBy: adminUserId,
+      fromStatus: hr.status,
+      toStatus: status,
+      hoursBefore: hr.hours,
+      hoursAfter: hr.hours,
+      note: finalNote,
+    });
+  });
+
+  await Promise.all([
+    createNotification({
+      userId: hr.volunteerUserId,
+      type: status === 'rejected' ? 'hours_revoked' : 'hours_restored',
+      title:
+        status === 'rejected'
+          ? 'Подтверждение волонтёрских часов аннулировано'
+          : 'Подтверждение волонтёрских часов восстановлено',
+      body:
+        status === 'rejected'
+          ? `Администрация VolnaGO аннулировала начисление (${Number(hr.hours)} ч.) за «${eventTitle}». Причина: ${finalNote}`
+          : `Администрация VolnaGO восстановила подтверждение (${Number(hr.hours)} ч.) за «${eventTitle}».`,
+      link: '/dashboard/volunteer?tab=hours',
+    }),
+    createNotification({
+      userId: orgOwnerId,
+      type: status === 'rejected' ? 'hours_revoked' : 'hours_restored',
+      title:
+        status === 'rejected'
+          ? 'Администратор аннулировал запись о часах'
+          : 'Администратор восстановил запись о часах',
+      body: `Мероприятие «${eventTitle}» (${Number(hr.hours)} ч., код ${certCode || '—'}). Комментарий: ${finalNote}`,
+      link: '/dashboard/organization?tab=participants',
+    }),
+  ]);
+
+  await logAdminAction(
+    adminUserId,
+    status === 'rejected' ? 'revoke_volunteer_hours' : 'restore_volunteer_hours',
+    'volunteer_hours',
+    hoursId,
+    {
+      eventTitle,
+      organizationName: orgName,
+      hours: Number(hr.hours),
+      certificateCode: certCode,
+      note: finalNote,
+    },
   );
 }
 

@@ -412,6 +412,13 @@ export const adminResolveReportSchema = z
   })
   .strict();
 
+export const adminModerateHoursSchema = z
+  .object({
+    status: z.enum(['confirmed', 'rejected']),
+    note: z.string().trim().max(500).optional().default(''),
+  })
+  .strict();
+
 export const adminCategorySchema = z
   .object({
     slug: z

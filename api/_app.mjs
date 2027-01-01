@@ -2191,6 +2191,10 @@ var adminResolveReportSchema = z.object({
   status: z.enum(REPORT_STATUSES),
   resolutionNote: z.string().trim().max(1e3).optional().default("")
 }).strict();
+var adminModerateHoursSchema = z.object({
+  status: z.enum(["confirmed", "rejected"]),
+  note: z.string().trim().max(500).optional().default("")
+}).strict();
 var adminCategorySchema = z.object({
   slug: z.string().trim().min(2).max(64).regex(/^[a-z0-9-]+$/, "Slug \u043C\u043E\u0436\u0435\u0442 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u0442\u044C \u0442\u043E\u043B\u044C\u043A\u043E \u043B\u0430\u0442\u0438\u043D\u0441\u043A\u0438\u0435 \u0431\u0443\u043A\u0432\u044B, \u0446\u0438\u0444\u0440\u044B \u0438 \u0434\u0435\u0444\u0438\u0441"),
   name: z.string().trim().min(2).max(120),
@@ -5080,6 +5084,7 @@ async function updateVolunteerProfile(volunteerUserId, input) {
 
 // server/services/admin.service.ts
 import { asc as asc3, desc as desc8, eq as eq12, sql as sql10 } from "drizzle-orm";
+init_seed_runner();
 async function logAdminAction(adminUserId, action, entityType, entityId, metadata = {}) {
   const db = await getDb();
   await db.insert(schema_exports.adminAuditLogs).values({
@@ -5135,7 +5140,17 @@ async function listCategories(onlyActive = true) {
 }
 async function getAdminOverview() {
   const db = await getDb();
-  const [stats, usersList, orgsList, eventsList, reviewsList, reportsList, catsList, auditList] = await Promise.all([
+  const [
+    stats,
+    usersList,
+    orgsList,
+    eventsList,
+    hoursList,
+    reviewsList,
+    reportsList,
+    catsList,
+    auditList
+  ] = await Promise.all([
     getPlatformStats(),
     db.select({
       id: schema_exports.users.id,
@@ -5153,6 +5168,21 @@ async function getAdminOverview() {
       event: schema_exports.events,
       orgName: schema_exports.organizations.name
     }).from(schema_exports.events).innerJoin(schema_exports.organizations, eq12(schema_exports.events.organizationId, schema_exports.organizations.id)).orderBy(desc8(schema_exports.events.createdAt)).limit(200),
+    db.select({
+      hr: schema_exports.volunteerHours,
+      volunteerEmail: schema_exports.users.email,
+      volunteerName: schema_exports.volunteerProfiles.displayName,
+      orgName: schema_exports.organizations.name,
+      orgVerification: schema_exports.organizations.verificationStatus,
+      eventTitle: schema_exports.events.title,
+      eventSlug: schema_exports.events.slug
+    }).from(schema_exports.volunteerHours).innerJoin(schema_exports.users, eq12(schema_exports.volunteerHours.volunteerUserId, schema_exports.users.id)).leftJoin(
+      schema_exports.volunteerProfiles,
+      eq12(schema_exports.volunteerHours.volunteerUserId, schema_exports.volunteerProfiles.userId)
+    ).innerJoin(
+      schema_exports.organizations,
+      eq12(schema_exports.volunteerHours.organizationId, schema_exports.organizations.id)
+    ).innerJoin(schema_exports.events, eq12(schema_exports.volunteerHours.eventId, schema_exports.events.id)).orderBy(desc8(schema_exports.volunteerHours.createdAt)).limit(200),
     db.select({
       review: schema_exports.reviews,
       authorName: schema_exports.volunteerProfiles.displayName,
@@ -5211,6 +5241,26 @@ async function getAdminOverview() {
       status: e.event.status,
       isDemo: e.event.isDemo
     })),
+    hours: hoursList.map(
+      (h) => ({
+        id: h.hr.id,
+        volunteerUserId: h.hr.volunteerUserId,
+        volunteerName: h.volunteerName || h.volunteerEmail,
+        volunteerEmail: h.volunteerEmail,
+        organizationId: h.hr.organizationId,
+        organizationName: h.orgName,
+        organizationVerified: h.orgVerification === "verified",
+        eventId: h.hr.eventId,
+        eventTitle: h.eventTitle,
+        eventSlug: h.eventSlug,
+        hours: Number(h.hr.hours),
+        status: h.hr.status,
+        certificateCode: h.hr.certificateCode ?? null,
+        note: h.hr.note,
+        confirmedAt: h.hr.confirmedAt?.toISOString() ?? null,
+        createdAt: h.hr.createdAt.toISOString()
+      })
+    ),
     reviews: reviewsList.map(
       (r) => ({
         id: r.review.id,
@@ -5348,6 +5398,73 @@ async function adminToggleUserBlock(adminUserId, targetUserId, isBlocked, blocke
     "user",
     targetUserId,
     { email: rows[0].email, blockedReason }
+  );
+}
+async function adminModerateVolunteerHours(adminUserId, hoursId, status, note) {
+  const db = await getDb();
+  const rows = await db.select({
+    hr: schema_exports.volunteerHours,
+    eventTitle: schema_exports.events.title,
+    orgName: schema_exports.organizations.name,
+    orgOwnerId: schema_exports.organizations.ownerUserId
+  }).from(schema_exports.volunteerHours).innerJoin(schema_exports.events, eq12(schema_exports.volunteerHours.eventId, schema_exports.events.id)).innerJoin(
+    schema_exports.organizations,
+    eq12(schema_exports.volunteerHours.organizationId, schema_exports.organizations.id)
+  ).where(eq12(schema_exports.volunteerHours.id, hoursId)).limit(1);
+  if (rows.length === 0) {
+    throw new HttpError(404, "\u0417\u0430\u043F\u0438\u0441\u044C \u043E \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u0441\u043A\u0438\u0445 \u0447\u0430\u0441\u0430\u0445 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430", "HOURS_NOT_FOUND");
+  }
+  const { hr, eventTitle, orgName, orgOwnerId } = rows[0];
+  const now = /* @__PURE__ */ new Date();
+  const certCode = status === "confirmed" ? hr.certificateCode || generateCertificateCode() : hr.certificateCode;
+  const finalNote = note.trim() || (status === "rejected" ? "\u0410\u043D\u043D\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043D\u043E \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u043E\u043C \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B" : "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u043E \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u043E\u043C \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B");
+  await db.transaction(async (tx) => {
+    await tx.update(schema_exports.volunteerHours).set({
+      status,
+      note: finalNote,
+      certificateCode: certCode,
+      issuedAt: status === "confirmed" ? hr.issuedAt || now : hr.issuedAt,
+      confirmedAt: status === "confirmed" ? now : null,
+      updatedAt: now
+    }).where(eq12(schema_exports.volunteerHours.id, hoursId));
+    await tx.insert(schema_exports.volunteerHoursHistory).values({
+      volunteerHoursId: hoursId,
+      changedBy: adminUserId,
+      fromStatus: hr.status,
+      toStatus: status,
+      hoursBefore: hr.hours,
+      hoursAfter: hr.hours,
+      note: finalNote
+    });
+  });
+  await Promise.all([
+    createNotification({
+      userId: hr.volunteerUserId,
+      type: status === "rejected" ? "hours_revoked" : "hours_restored",
+      title: status === "rejected" ? "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435 \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u0441\u043A\u0438\u0445 \u0447\u0430\u0441\u043E\u0432 \u0430\u043D\u043D\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043D\u043E" : "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435 \u0432\u043E\u043B\u043E\u043D\u0442\u0451\u0440\u0441\u043A\u0438\u0445 \u0447\u0430\u0441\u043E\u0432 \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u043E",
+      body: status === "rejected" ? `\u0410\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044F VolnaGO \u0430\u043D\u043D\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043B\u0430 \u043D\u0430\u0447\u0438\u0441\u043B\u0435\u043D\u0438\u0435 (${Number(hr.hours)} \u0447.) \u0437\u0430 \xAB${eventTitle}\xBB. \u041F\u0440\u0438\u0447\u0438\u043D\u0430: ${finalNote}` : `\u0410\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044F VolnaGO \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0430 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435 (${Number(hr.hours)} \u0447.) \u0437\u0430 \xAB${eventTitle}\xBB.`,
+      link: "/dashboard/volunteer?tab=hours"
+    }),
+    createNotification({
+      userId: orgOwnerId,
+      type: status === "rejected" ? "hours_revoked" : "hours_restored",
+      title: status === "rejected" ? "\u0410\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440 \u0430\u043D\u043D\u0443\u043B\u0438\u0440\u043E\u0432\u0430\u043B \u0437\u0430\u043F\u0438\u0441\u044C \u043E \u0447\u0430\u0441\u0430\u0445" : "\u0410\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440 \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B \u0437\u0430\u043F\u0438\u0441\u044C \u043E \u0447\u0430\u0441\u0430\u0445",
+      body: `\u041C\u0435\u0440\u043E\u043F\u0440\u0438\u044F\u0442\u0438\u0435 \xAB${eventTitle}\xBB (${Number(hr.hours)} \u0447., \u043A\u043E\u0434 ${certCode || "\u2014"}). \u041A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439: ${finalNote}`,
+      link: "/dashboard/organization?tab=participants"
+    })
+  ]);
+  await logAdminAction(
+    adminUserId,
+    status === "rejected" ? "revoke_volunteer_hours" : "restore_volunteer_hours",
+    "volunteer_hours",
+    hoursId,
+    {
+      eventTitle,
+      organizationName: orgName,
+      hours: Number(hr.hours),
+      certificateCode: certCode,
+      note: finalNote
+    }
   );
 }
 async function adminModerateReview(adminUserId, reviewId, moderationStatus) {
@@ -5828,6 +5945,13 @@ async function handleApiRequest(req, res) {
       const admin = await requireRole(req, ["admin"]);
       const body = adminBlockUserSchema.parse(await readJsonBody(req));
       await adminToggleUserBlock(admin.userId, params.userId, body.isBlocked, body.blockedReason);
+      return sendJson(res, 200, { ok: true });
+    }
+    params = matchPath(pathname, "/api/admin/hours/:hoursId/moderate");
+    if (params && method === "POST") {
+      const admin = await requireRole(req, ["admin"]);
+      const body = adminModerateHoursSchema.parse(await readJsonBody(req));
+      await adminModerateVolunteerHours(admin.userId, params.hoursId, body.status, body.note);
       return sendJson(res, 200, { ok: true });
     }
     params = matchPath(pathname, "/api/admin/reviews/:reviewId/moderate");

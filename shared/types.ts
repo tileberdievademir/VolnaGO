@@ -293,6 +293,25 @@ export interface AdminAuditLogDTO {
   createdAt: string;
 }
 
+export interface AdminVolunteerHourDTO {
+  id: string;
+  volunteerUserId: string;
+  volunteerName: string;
+  volunteerEmail: string;
+  organizationId: string;
+  organizationName: string;
+  organizationVerified: boolean;
+  eventId: string;
+  eventTitle: string;
+  eventSlug: string;
+  hours: number;
+  status: HoursStatus;
+  certificateCode: string | null;
+  note: string;
+  confirmedAt: string | null;
+  createdAt: string;
+}
+
 export interface PlatformStatsDTO {
   volunteersCount: number;
   organizationsCount: number;

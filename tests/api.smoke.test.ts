@@ -422,5 +422,37 @@ describe('VolunGo API Smoke Test (Health, Full CRUD, Application, Hours, Cleanup
     expect(orgPublicProfile.status).toBe(200);
     expect(orgPublicProfile.data.organization.averageRating).toBe(5);
     expect(orgPublicProfile.data.organization.reviewsCount).toBe(1);
+
+    // 11. Founder Console hours oversight: inspect VG-code, revoke suspicious hours, verify invalid, then restore
+    const overviewRes = await api('/api/admin/overview', { cookie: founderCookie });
+    expect(overviewRes.status).toBe(200);
+    const issuedHour = overviewRes.data.hours.find(
+      (h: { certificateCode: string }) => h.certificateCode === code,
+    );
+    expect(issuedHour).toBeTruthy();
+    expect(issuedHour.status).toBe('confirmed');
+
+    const revokeRes = await api(`/api/admin/hours/${issuedHour.id}/moderate`, {
+      method: 'POST',
+      cookie: founderCookie,
+      body: { status: 'rejected', note: 'Проверка аннулирования основателем' },
+    });
+    expect(revokeRes.status).toBe(200);
+
+    const certAfterRevoke = await api(`/api/certificates/verify/${code}`);
+    expect(certAfterRevoke.status).toBe(200);
+    expect(certAfterRevoke.data.certificate.valid).toBe(false);
+    expect(certAfterRevoke.data.certificate.status).toBe('rejected');
+
+    const restoreRes = await api(`/api/admin/hours/${issuedHour.id}/moderate`, {
+      method: 'POST',
+      cookie: founderCookie,
+      body: { status: 'confirmed', note: 'Подтверждение восстановлено' },
+    });
+    expect(restoreRes.status).toBe(200);
+
+    const certAfterRestore = await api(`/api/certificates/verify/${code}`);
+    expect(certAfterRestore.status).toBe(200);
+    expect(certAfterRestore.data.certificate.valid).toBe(true);
   });
 });

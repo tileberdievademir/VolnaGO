@@ -7,6 +7,7 @@ import {
   adminBlockUserSchema,
   adminCategorySchema,
   adminModerateEventSchema,
+  adminModerateHoursSchema,
   adminModerateReviewSchema,
   adminResolveReportSchema,
   adminVerifyOrgSchema,
@@ -100,6 +101,7 @@ import {
 import {
   adminDeleteOrganization,
   adminModerateEvent,
+  adminModerateVolunteerHours,
   adminModerateReview,
   adminResolveReport,
   adminToggleUserBlock,
@@ -607,6 +609,14 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       const admin = await requireRole(req, ['admin']);
       const body = adminBlockUserSchema.parse(await readJsonBody(req));
       await adminToggleUserBlock(admin.userId, params.userId, body.isBlocked, body.blockedReason);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    params = matchPath(pathname, '/api/admin/hours/:hoursId/moderate');
+    if (params && method === 'POST') {
+      const admin = await requireRole(req, ['admin']);
+      const body = adminModerateHoursSchema.parse(await readJsonBody(req));
+      await adminModerateVolunteerHours(admin.userId, params.hoursId, body.status, body.note);
       return sendJson(res, 200, { ok: true });
     }
 
